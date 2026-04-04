@@ -3,6 +3,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMenu } from '@/composables/useMenu';
 import { useCart } from '@/composables/useCart';
+import { useTableSession } from '@/composables/useTableSession';
 import { useLocale } from '@/composables/useI18n';
 import { useImagePreloader } from '@/composables/useImagePreloader';
 import { useCustomerAuthStore } from '@/stores/customerAuth';
@@ -19,6 +20,9 @@ import CartFab from '@/components/cart/CartFab.vue';
 import CustomerAuthModal from '@/components/customer/CustomerAuthModal.vue';
 import RestaurantHeader from '@/components/restaurant/RestaurantHeader.vue';
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue';
+import TableSessionBanner from '@/components/tableSession/TableSessionBanner.vue';
+import ParticipantsList from '@/components/tableSession/ParticipantsList.vue';
+import QuickMessages from '@/components/tableSession/QuickMessages.vue';
 import type { Dish } from '@/types';
 
 const route = useRoute();
@@ -52,6 +56,28 @@ const {
 } = useMenu();
 
 const { setTableNumber, isEmpty } = useCart();
+
+// Table session (shared cart)
+const {
+  isTableContext,
+  shouldUseSharedMode,
+  sessionStore,
+  initializeSession,
+  participantCount,
+  leaveAndGoLocal,
+} = useTableSession();
+
+// Table session UI state
+const showParticipantsList = ref(false);
+
+// Handle leave session
+const handleLeaveSession = async () => {
+  try {
+    await leaveAndGoLocal();
+  } catch (error) {
+    console.error('Failed to leave session:', error);
+  }
+};
 
 // Customer auth
 const customerAuthStore = useCustomerAuthStore();
@@ -128,9 +154,9 @@ watch(
 // Handle route params
 onMounted(async () => {
   // Get table number from route if present
-  const tableNumber = route.params.tableNumber;
+  const tableNumber = route.params.tableNumber as string | undefined;
   if (tableNumber) {
-    setTableNumber(parseInt(tableNumber as string, 10));
+    setTableNumber(parseInt(tableNumber, 10));
   }
 
   // Load menu with restaurant slug if present
@@ -160,6 +186,20 @@ onMounted(async () => {
 
     // Set restaurant ID in cart
     cartStore.setRestaurantId(menuStore.restaurant.id);
+
+    // Initialize table session if table number is present (QR code scan)
+    if (tableNumber && menuStore.restaurant.id) {
+      try {
+        await initializeSession(menuStore.restaurant.id, tableNumber);
+        console.log('Table session initialized', {
+          sessionCode: sessionStore.sessionCode,
+          participantCount: participantCount.value,
+        });
+      } catch (error) {
+        console.warn('Failed to initialize table session, using local cart:', error);
+        // Fallback to local cart mode (already set via setTableNumber above)
+      }
+    }
   }
 
   // Initialize customer auth for this restaurant
@@ -202,6 +242,14 @@ const handleClearAll = () => {
 
     <!-- Restaurant Header (Change button) -->
     <RestaurantHeader @change-request="handleChangeRequest" />
+
+    <!-- Table Session Banner (Shared Cart Mode) -->
+    <div v-if="sessionStore.isSharedMode" class="px-4 pt-3">
+      <TableSessionBanner
+        @show-participants="showParticipantsList = true"
+        @leave-session="handleLeaveSession"
+      />
+    </div>
 
     <!-- Loading State with Skeletons -->
     <template v-if="isLoading">
@@ -370,6 +418,15 @@ const handleClearAll = () => {
 
     <!-- Cart FAB -->
     <CartFab v-if="!isEmpty" />
+
+    <!-- Quick Messages (Shared Cart Mode) -->
+    <QuickMessages v-if="sessionStore.isSharedMode" />
+
+    <!-- Participants List Modal (Shared Cart Mode) -->
+    <ParticipantsList
+      v-if="showParticipantsList"
+      @close="showParticipantsList = false"
+    />
 
     <!-- Dish Modal -->
     <DishModal :open="isDishModalOpen" :dish="selectedDish" @close="closeDishModal" />

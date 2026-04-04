@@ -78,7 +78,7 @@ const backupSchema = new Schema<IBackup>(
     },
     expiresAt: {
       type: Date,
-      index: true,
+      // TTL index defined below with expireAfterSeconds
     },
     downloadUrl: {
       type: String,

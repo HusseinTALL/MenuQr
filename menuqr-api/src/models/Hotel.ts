@@ -305,7 +305,7 @@ hotelSchema.pre('save', function () {
 // Indexes
 // ============================================
 
-hotelSchema.index({ slug: 1 }, { unique: true });
+// slug index created by unique: true on field
 hotelSchema.index({ ownerId: 1 });
 hotelSchema.index({ isActive: 1 });
 hotelSchema.index({ 'address.city': 1 });

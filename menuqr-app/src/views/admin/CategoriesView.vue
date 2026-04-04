@@ -217,7 +217,7 @@ onMounted(fetchData);
                 <p>Organisez votre menu en catégories</p>
               </div>
             </div>
-            <a-button type="primary" size="large" @click="openCreateModal">
+            <a-button v-permission="'categories:create'" type="primary" size="large" @click="openCreateModal">
               <template #icon><PlusOutlined /></template>
               Nouvelle catégorie
             </a-button>
@@ -304,9 +304,9 @@ onMounted(fetchData);
             <template #actions>
               <a-switch :checked="cat.isActive" size="small" @change="toggleActive(cat)" />
               <a-button type="text" @click="openPreviewModal(cat)"><EyeOutlined /></a-button>
-              <a-button type="text" @click="openEditModal(cat)"><EditOutlined /></a-button>
-              <a-button type="text" @click="duplicateCategory(cat)"><CopyOutlined /></a-button>
-              <a-popconfirm title="Supprimer ?" @confirm="confirmDelete(cat); deleteCategory()">
+              <a-button v-permission="'categories:update'" type="text" @click="openEditModal(cat)"><EditOutlined /></a-button>
+              <a-button v-permission="'categories:create'" type="text" @click="duplicateCategory(cat)"><CopyOutlined /></a-button>
+              <a-popconfirm v-permission="'categories:delete'" title="Supprimer ?" @confirm="confirmDelete(cat); deleteCategory()">
                 <a-button type="text" danger><DeleteOutlined /></a-button>
               </a-popconfirm>
             </template>
@@ -343,9 +343,9 @@ onMounted(fetchData);
           <template v-else-if="column.key === 'actions'">
             <a-space>
               <a-button size="small" @click="openPreviewModal(record)"><EyeOutlined /></a-button>
-              <a-button size="small" @click="openEditModal(record)"><EditOutlined /></a-button>
-              <a-button size="small" @click="duplicateCategory(record)"><CopyOutlined /></a-button>
-              <a-popconfirm title="Supprimer ?" @confirm="confirmDelete(record); deleteCategory()">
+              <a-button v-permission="'categories:update'" size="small" @click="openEditModal(record)"><EditOutlined /></a-button>
+              <a-button v-permission="'categories:create'" size="small" @click="duplicateCategory(record)"><CopyOutlined /></a-button>
+              <a-popconfirm v-permission="'categories:delete'" title="Supprimer ?" @confirm="confirmDelete(record); deleteCategory()">
                 <a-button size="small" danger><DeleteOutlined /></a-button>
               </a-popconfirm>
             </a-space>
@@ -358,7 +358,7 @@ onMounted(fetchData);
     <a-card v-else :bordered="false">
       <a-empty :description="searchQuery ? 'Aucune catégorie trouvée' : 'Aucune catégorie'">
         <template #image><span style="font-size: 64px">📁</span></template>
-        <a-button type="primary" @click="openCreateModal"><PlusOutlined /> Nouvelle catégorie</a-button>
+        <a-button v-permission="'categories:create'" type="primary" @click="openCreateModal"><PlusOutlined /> Nouvelle catégorie</a-button>
       </a-empty>
     </a-card>
 

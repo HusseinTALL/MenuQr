@@ -481,7 +481,7 @@ watch(selectedCategory, fetchData);
                 <p>Gérez vos plats et leurs disponibilités</p>
               </div>
             </div>
-            <a-button type="primary" size="large" @click="openCreateModal">
+            <a-button v-permission="'dishes:create'" type="primary" size="large" @click="openCreateModal">
               <template #icon><PlusOutlined /></template>
               Ajouter un plat
             </a-button>
@@ -587,8 +587,8 @@ watch(selectedCategory, fetchData);
                 <div class="dish-overlay">
                   <a-space>
                     <a-button shape="circle" @click="openPreviewModal(dish)"><template #icon><EyeOutlined /></template></a-button>
-                    <a-button shape="circle" @click="openEditModal(dish)"><template #icon><EditOutlined /></template></a-button>
-                    <a-button shape="circle" @click="duplicateDish(dish)"><template #icon><CopyOutlined /></template></a-button>
+                    <a-button v-permission="'dishes:update'" shape="circle" @click="openEditModal(dish)"><template #icon><EditOutlined /></template></a-button>
+                    <a-button v-permission="'dishes:create'" shape="circle" @click="duplicateDish(dish)"><template #icon><CopyOutlined /></template></a-button>
                   </a-space>
                 </div>
               </div>
@@ -616,7 +616,7 @@ watch(selectedCategory, fetchData);
 
             <template #actions>
               <a-switch :checked="dish.isAvailable" checked-children="Dispo" un-checked-children="Indispo" @change="toggleAvailability(dish)" />
-              <a-popconfirm title="Supprimer ce plat ?" ok-text="Supprimer" cancel-text="Annuler" @confirm="confirmDelete(dish); deleteDish()">
+              <a-popconfirm v-permission="'dishes:delete'" title="Supprimer ce plat ?" ok-text="Supprimer" cancel-text="Annuler" @confirm="confirmDelete(dish); deleteDish()">
                 <a-button type="text" danger><DeleteOutlined /></a-button>
               </a-popconfirm>
             </template>
@@ -658,9 +658,9 @@ watch(selectedCategory, fetchData);
           <template v-else-if="column.key === 'actions'">
             <a-space>
               <a-button size="small" @click="openPreviewModal(record)"><EyeOutlined /></a-button>
-              <a-button size="small" @click="openEditModal(record)"><EditOutlined /></a-button>
-              <a-button size="small" @click="duplicateDish(record)"><CopyOutlined /></a-button>
-              <a-popconfirm title="Supprimer ?" @confirm="confirmDelete(record); deleteDish()">
+              <a-button v-permission="'dishes:update'" size="small" @click="openEditModal(record)"><EditOutlined /></a-button>
+              <a-button v-permission="'dishes:create'" size="small" @click="duplicateDish(record)"><CopyOutlined /></a-button>
+              <a-popconfirm v-permission="'dishes:delete'" title="Supprimer ?" @confirm="confirmDelete(record); deleteDish()">
                 <a-button size="small" danger><DeleteOutlined /></a-button>
               </a-popconfirm>
             </a-space>
@@ -675,7 +675,7 @@ watch(selectedCategory, fetchData);
         <template #image><span style="font-size: 64px">🍽️</span></template>
         <a-space>
           <a-button v-if="hasActiveFilters" @click="clearFilters">Effacer les filtres</a-button>
-          <a-button type="primary" @click="openCreateModal"><PlusOutlined /> Ajouter un plat</a-button>
+          <a-button v-permission="'dishes:create'" type="primary" @click="openCreateModal"><PlusOutlined /> Ajouter un plat</a-button>
         </a-space>
       </a-empty>
     </a-card>

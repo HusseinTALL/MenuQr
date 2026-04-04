@@ -37,6 +37,12 @@ import subscriptionRoutes from './subscriptionRoutes.js';
 // Hotel System Routes
 import hotelRoutes from './hotelRoutes.js';
 
+// Table Session (Shared Cart) Routes
+import tableSessionRoutes from './tableSessionRoutes.js';
+
+// Delegation Routes
+import delegationRoutes from './delegationRoutes.js';
+
 const router = Router();
 
 // Health check
@@ -107,5 +113,11 @@ router.use('/subscription', subscriptionRoutes);
 
 // Hotel System routes
 router.use('/hotels', hotelRoutes);
+
+// Table Session (Shared Cart) routes - Public, no auth required
+router.use('/table-sessions', tableSessionRoutes);
+
+// Delegation routes
+router.use('/admin/delegation', delegationRoutes);
 
 export default router;

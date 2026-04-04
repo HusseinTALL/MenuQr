@@ -51,6 +51,19 @@ export const useSuperAdminAuthStore = defineStore('superAdminAuth', () => {
     user.value = null;
   }
 
+  /**
+   * Clear conflicting auth tokens from other stores
+   * This prevents the API from using the wrong token
+   */
+  function clearConflictingTokens() {
+    // Clear admin tokens to prevent getAccessToken() from using them
+    localStorage.removeItem('menuqr_admin_auth');
+    localStorage.removeItem('menuqr_admin_user');
+    // Clear driver tokens
+    localStorage.removeItem('driver_token');
+    localStorage.removeItem('driver_user');
+  }
+
   async function login(email: string, password: string): Promise<boolean> {
     isLoading.value = true;
     error.value = null;
@@ -65,6 +78,10 @@ export const useSuperAdminAuthStore = defineStore('superAdminAuth', () => {
           error.value = 'Accès refusé. Seuls les super administrateurs peuvent accéder à cette plateforme.';
           return false;
         }
+
+        // Clear any conflicting tokens from other auth stores
+        // This ensures getAccessToken() uses the superadmin token
+        clearConflictingTokens();
 
         user.value = userData as SuperAdminUser;
         api.setToken(accessToken);

@@ -186,7 +186,7 @@ onMounted(fetchData);
                 <template #icon><DownloadOutlined /></template>
                 Tous les QR
               </a-button>
-              <a-button type="primary" size="large" @click="openCreateModal">
+              <a-button v-permission="'tables:create'" type="primary" size="large" @click="openCreateModal">
                 <template #icon><PlusOutlined /></template>
                 Nouvelle table
               </a-button>
@@ -278,8 +278,8 @@ onMounted(fetchData);
             <template #actions>
               <a-switch :checked="table.isActive" size="small" @change="toggleActive(table)" />
               <a-button v-if="restaurantSlug" type="text" @click="openTableQRModal(table)"><QrcodeOutlined /></a-button>
-              <a-button type="text" @click="openEditModal(table)"><EditOutlined /></a-button>
-              <a-popconfirm title="Supprimer cette table ?" @confirm="confirmDelete(table); deleteTable()">
+              <a-button v-permission="'tables:update'" type="text" @click="openEditModal(table)"><EditOutlined /></a-button>
+              <a-popconfirm v-permission="'tables:delete'" title="Supprimer cette table ?" @confirm="confirmDelete(table); deleteTable()">
                 <a-button type="text" danger><DeleteOutlined /></a-button>
               </a-popconfirm>
             </template>
@@ -292,7 +292,7 @@ onMounted(fetchData);
     <a-card v-else :bordered="false">
       <a-empty description="Aucune table">
         <template #image><span style="font-size: 64px">🪑</span></template>
-        <a-button type="primary" @click="openCreateModal"><PlusOutlined /> Nouvelle table</a-button>
+        <a-button v-permission="'tables:create'" type="primary" @click="openCreateModal"><PlusOutlined /> Nouvelle table</a-button>
       </a-empty>
     </a-card>
 

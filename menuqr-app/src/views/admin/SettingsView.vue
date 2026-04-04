@@ -864,6 +864,7 @@ onMounted(fetchRestaurant);
       <!-- Submit Button -->
       <div class="form-actions">
         <a-button
+          v-permission="'restaurant:settings'"
           type="primary"
           size="large"
           :loading="isSaving"

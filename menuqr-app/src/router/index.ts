@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 import { useAdminAuthStore } from '@/stores/adminAuth';
 import { useSuperAdminAuthStore } from '@/stores/superAdminAuth';
+import { getRolePermissions } from '@/config/permissions';
 
 const routes: RouteRecordRaw[] = [
   // ============================================
@@ -54,6 +55,34 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/CheckoutView.vue'),
         meta: {
           title: 'Finaliser la commande',
+        },
+      },
+      // Table Session / Shared Cart routes
+      {
+        path: 'r/:restaurantSlug/table/:tableNumber/cart',
+        name: 'shared-cart',
+        component: () => import('@/views/customer/SharedCartView.vue'),
+        props: true,
+        meta: {
+          title: 'Panier partagé',
+        },
+      },
+      {
+        path: 'session/:sessionCode/checkout',
+        name: 'shared-checkout',
+        component: () => import('@/views/customer/SharedCartCheckoutView.vue'),
+        props: true,
+        meta: {
+          title: 'Valider la commande',
+        },
+      },
+      {
+        path: 'session/:sessionCode/confirmation',
+        name: 'shared-order-confirmation',
+        component: () => import('@/views/customer/OrderConfirmationView.vue'),
+        props: true,
+        meta: {
+          title: 'Commande confirmée',
         },
       },
       // Customer routes
@@ -231,129 +260,97 @@ const routes: RouteRecordRaw[] = [
         path: 'orders',
         name: 'AdminOrders',
         component: () => import('@/views/admin/OrdersView.vue'),
-        meta: {
-          title: 'Commandes',
-        },
+        meta: { title: 'Commandes', permission: 'orders:read' },
       },
       {
         path: 'deliveries',
         name: 'AdminDeliveries',
         component: () => import('@/views/admin/DeliveryManagementView.vue'),
-        meta: {
-          title: 'Livraisons',
-        },
+        meta: { title: 'Livraisons', permission: 'deliveries:read' },
       },
       {
         path: 'delivery-batching',
         name: 'AdminDeliveryBatching',
         component: () => import('@/views/admin/DeliveryBatchingView.vue'),
-        meta: {
-          title: 'Lots de livraison',
-        },
+        meta: { title: 'Lots de livraison', permission: 'deliveries:read' },
       },
       {
         path: 'drivers',
         name: 'AdminDrivers',
         component: () => import('@/views/admin/DriverManagementView.vue'),
-        meta: {
-          title: 'Livreurs',
-        },
+        meta: { title: 'Livreurs', permission: 'drivers:read' },
       },
       {
         path: 'dishes',
         name: 'AdminDishes',
         component: () => import('@/views/admin/DishesView.vue'),
-        meta: {
-          title: 'Menu',
-        },
+        meta: { title: 'Menu', permission: 'dishes:read' },
       },
       {
         path: 'categories',
         name: 'AdminCategories',
         component: () => import('@/views/admin/CategoriesView.vue'),
-        meta: {
-          title: 'Catégories',
-        },
+        meta: { title: 'Catégories', permission: 'categories:read' },
       },
       {
         path: 'settings',
         name: 'AdminSettings',
         component: () => import('@/views/admin/SettingsView.vue'),
-        meta: {
-          title: 'Paramètres',
-        },
+        meta: { title: 'Paramètres', permission: 'restaurant:settings' },
       },
       {
         path: 'campaigns',
         name: 'AdminCampaigns',
         component: () => import('@/views/admin/CampaignsView.vue'),
-        meta: {
-          title: 'Campagnes SMS',
-        },
+        meta: { title: 'Campagnes SMS', permission: 'campaigns:read' },
       },
       {
         path: 'pricing',
         name: 'AdminPricing',
         component: () => import('@/views/admin/PricingView.vue'),
-        meta: {
-          title: 'Abonnements',
-        },
+        meta: { title: 'Abonnements', permission: 'billing:read' },
       },
       {
         path: 'loyalty',
         name: 'AdminLoyalty',
         component: () => import('@/views/admin/LoyaltyView.vue'),
-        meta: {
-          title: 'Programme Fidélité',
-        },
+        meta: { title: 'Programme Fidélité', permission: 'loyalty:read' },
       },
       {
         path: 'reservations',
         name: 'AdminReservations',
         component: () => import('@/views/admin/ReservationsView.vue'),
-        meta: {
-          title: 'Réservations',
-        },
+        meta: { title: 'Réservations', permission: 'reservations:read' },
       },
       {
         path: 'tables',
         name: 'AdminTables',
         component: () => import('@/views/admin/TablesView.vue'),
-        meta: {
-          title: 'Tables',
-        },
+        meta: { title: 'Tables', permission: 'tables:read' },
       },
       {
         path: 'reviews',
         name: 'AdminReviews',
         component: () => import('@/views/admin/ReviewsView.vue'),
-        meta: {
-          title: 'Avis Clients',
-        },
+        meta: { title: 'Avis Clients', permission: 'reviews:read' },
       },
       {
         path: 'kds',
         name: 'AdminKDS',
         component: () => import('@/views/admin/KDSView.vue'),
-        meta: {
-          title: 'Cuisine (KDS)',
-        },
+        meta: { title: 'Cuisine (KDS)', permission: 'kds:access' },
       },
       {
         path: 'staff',
         name: 'AdminStaff',
         component: () => import('@/views/admin/StaffView.vue'),
-        meta: {
-          title: 'Personnel',
-        },
+        meta: { title: 'Personnel', permission: 'staff:read' },
       },
       {
         path: 'billing',
         name: 'billing',
         component: () => import('@/views/admin/BillingView.vue'),
-        meta: {
-          title: 'Abonnement & Facturation',
-        },
+        meta: { title: 'Abonnement & Facturation', permission: 'billing:read' },
       },
     ],
   },
@@ -689,7 +686,7 @@ const routes: RouteRecordRaw[] = [
         meta: {
           title: 'Chambres - Hotel',
         },
-      },
+      } ,
       {
         path: 'guests',
         name: 'HotelGuests',
@@ -828,6 +825,19 @@ router.beforeEach(async (to, _from, next) => {
     if (authStore.isPasswordExpired && to.name !== 'AdminSettings') {
       next({ path: '/admin/settings', query: { passwordExpired: 'true' } });
       return;
+    }
+
+    // Check route-level permission (skipped for owner/admin — they have full access)
+    const requiredPermission = to.meta.permission as string | undefined;
+    if (requiredPermission) {
+      const role = authStore.user?.role ?? '';
+      if (role !== 'owner' && role !== 'admin') {
+        const userPerms = getRolePermissions(role);
+        if (!userPerms.includes(requiredPermission as never)) {
+          next({ path: '/admin', query: { forbidden: '1' } });
+          return;
+        }
+      }
     }
 
     // Check if route requires hotel role

@@ -521,12 +521,12 @@ const deliverySchema = new Schema<IDelivery>(
 // Indexes
 // ============================================
 
-deliverySchema.index({ orderId: 1 });
+// orderId index created by unique: true on field
+// deliveryNumber index created by unique: true on field
 deliverySchema.index({ restaurantId: 1, status: 1 });
 deliverySchema.index({ driverId: 1, status: 1 });
 deliverySchema.index({ customerId: 1 });
 deliverySchema.index({ status: 1, createdAt: -1 });
-deliverySchema.index({ deliveryNumber: 1 });
 deliverySchema.index({ 'deliveryAddress.coordinates': '2dsphere' });
 
 // ============================================

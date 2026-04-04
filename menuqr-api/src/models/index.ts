@@ -228,3 +228,17 @@ export {
   type PaymentStatus as HotelPaymentStatus,
   type PaymentMethod as HotelPaymentMethod,
 } from './HotelOrder.js';
+
+// Delegation System
+export { DelegationToken, type IDelegationToken } from './DelegationToken.js';
+
+// Table Session (Shared Cart) Model
+export {
+  TableSession,
+  type ITableSession,
+  type IParticipant,
+  type ISharedCartItem,
+  type ICartSelectedOption,
+  type ICartOptionChoice,
+  type TableSessionStatus,
+} from './TableSession.js';

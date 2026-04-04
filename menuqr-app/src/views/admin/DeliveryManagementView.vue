@@ -591,7 +591,7 @@ onUnmounted(() => {
               </a-button>
             </a-tooltip>
 
-            <a-dropdown v-if="['pending', 'assigned'].includes(record.status)">
+            <a-dropdown v-if="['pending', 'assigned'].includes(record.status)" v-permission="'deliveries:assign'">
               <a-button type="text" size="small">
                 <span>•••</span>
               </a-button>
@@ -766,7 +766,7 @@ onUnmounted(() => {
               </template>
             </a-list-item-meta>
             <template #extra>
-              <a-button type="primary" @click="assignDriver(item.driverId)">
+              <a-button v-permission="'deliveries:assign'" type="primary" @click="assignDriver(item.driverId)">
                 Assigner
               </a-button>
             </template>

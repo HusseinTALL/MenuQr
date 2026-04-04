@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import api, { ApiError } from '@/services/api';
+import { ROLE_PERMISSIONS, type Permission } from '@/config/permissions';
 
 interface AdminUser {
   id: string;
@@ -39,6 +40,23 @@ export const useAdminAuthStore = defineStore('adminAuth', () => {
   const hasRestaurant = computed(() => !!user.value?.restaurantId);
   const isPasswordExpired = computed(() => passwordExpiry.value?.isExpired ?? false);
   const isPasswordExpiringSoon = computed(() => passwordExpiry.value?.isExpiringSoon ?? false);
+
+  const userPermissions = computed<Permission[]>(() => {
+    const role = user.value?.role;
+    if (!role) return [];
+    return ROLE_PERMISSIONS[role] ?? [];
+  });
+
+  function hasPermission(permission: Permission | string): boolean {
+    const role = user.value?.role;
+    if (!role) return false;
+    if (role === 'owner' || role === 'admin') return true;
+    return userPermissions.value.includes(permission as Permission);
+  }
+
+  function hasAnyPermission(permissions: (Permission | string)[]): boolean {
+    return permissions.some(p => hasPermission(p));
+  }
 
   // Get current access token from localStorage
   const token = computed(() => {
@@ -81,6 +99,19 @@ export const useAdminAuthStore = defineStore('adminAuth', () => {
     user.value = null;
   }
 
+  /**
+   * Clear conflicting auth tokens from other stores
+   * This prevents the API from using the wrong token
+   */
+  function clearConflictingTokens() {
+    // Clear superadmin tokens to prevent token conflicts
+    localStorage.removeItem('menuqr_superadmin_auth');
+    localStorage.removeItem('menuqr_superadmin_user');
+    // Clear driver tokens
+    localStorage.removeItem('driver_token');
+    localStorage.removeItem('driver_user');
+  }
+
   async function login(email: string, password: string): Promise<boolean> {
     isLoading.value = true;
     error.value = null;
@@ -89,6 +120,11 @@ export const useAdminAuthStore = defineStore('adminAuth', () => {
       const response = await api.login(email, password);
       if (response.success && response.data) {
         const { user: userData, accessToken, refreshToken } = response.data;
+
+        // Clear any conflicting tokens from other auth stores
+        // This ensures getAccessToken() uses the correct token
+        clearConflictingTokens();
+
         user.value = userData;
         api.setToken(accessToken);
         saveToStorage(accessToken, refreshToken, userData);
@@ -116,6 +152,10 @@ export const useAdminAuthStore = defineStore('adminAuth', () => {
       const response = await api.register(email, password, name);
       if (response.success && response.data) {
         const { user: userData, accessToken, refreshToken } = response.data;
+
+        // Clear any conflicting tokens from other auth stores
+        clearConflictingTokens();
+
         user.value = userData;
         api.setToken(accessToken);
         saveToStorage(accessToken, refreshToken, userData);
@@ -292,6 +332,10 @@ export const useAdminAuthStore = defineStore('adminAuth', () => {
     hasRestaurant,
     isPasswordExpired,
     isPasswordExpiringSoon,
+    userPermissions,
+    // Permission helpers
+    hasPermission,
+    hasAnyPermission,
     // Actions
     login,
     register,

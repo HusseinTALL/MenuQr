@@ -248,8 +248,22 @@ export const getOrdersByRestaurant = asyncHandler(
     const user = req.user!;
     const { status, tableNumber, dateFrom, dateTo, page = 1, limit = 20 } = req.query;
 
-    // Get restaurant
-    const restaurant = await Restaurant.findOne({ ownerId: user._id });
+    // Get restaurant - handle superadmin, staff, and owner cases
+    let restaurant = null;
+    if (user.role === 'superadmin') {
+      if (req.impersonatedRestaurantId) {
+        restaurant = await Restaurant.findById(req.impersonatedRestaurantId);
+      } else if (user.restaurantId) {
+        restaurant = await Restaurant.findById(user.restaurantId);
+      } else {
+        throw new ApiError(400, 'Superadmins must use impersonation or have a restaurant assigned');
+      }
+    } else if (user.restaurantId) {
+      restaurant = await Restaurant.findById(user.restaurantId);
+    } else {
+      restaurant = await Restaurant.findOne({ ownerId: user._id });
+    }
+
     if (!restaurant) {
       throw new ApiError(404, 'Restaurant not found');
     }
@@ -481,8 +495,22 @@ export const updateOrderStatus = asyncHandler(
 export const getActiveOrders = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const user = req.user!;
 
-  // Get restaurant
-  const restaurant = await Restaurant.findOne({ ownerId: user._id });
+  // Get restaurant - handle superadmin, staff, and owner cases
+  let restaurant = null;
+  if (user.role === 'superadmin') {
+    if (req.impersonatedRestaurantId) {
+      restaurant = await Restaurant.findById(req.impersonatedRestaurantId);
+    } else if (user.restaurantId) {
+      restaurant = await Restaurant.findById(user.restaurantId);
+    } else {
+      throw new ApiError(400, 'Superadmins must use impersonation or have a restaurant assigned');
+    }
+  } else if (user.restaurantId) {
+    restaurant = await Restaurant.findById(user.restaurantId);
+  } else {
+    restaurant = await Restaurant.findOne({ ownerId: user._id });
+  }
+
   if (!restaurant) {
     throw new ApiError(404, 'Restaurant not found');
   }
@@ -585,8 +613,25 @@ export const getOrderStats = asyncHandler(async (req: Request, res: Response): P
   const user = req.user!;
   const { dateFrom, dateTo } = req.query;
 
-  // Get restaurant
-  const restaurant = await Restaurant.findOne({ ownerId: user._id });
+  // Get restaurant - handle superadmin, staff, and owner cases
+  let restaurant = null;
+  if (user.role === 'superadmin') {
+    // Superadmin: check for impersonation context or assigned restaurant
+    if (req.impersonatedRestaurantId) {
+      restaurant = await Restaurant.findById(req.impersonatedRestaurantId);
+    } else if (user.restaurantId) {
+      restaurant = await Restaurant.findById(user.restaurantId);
+    } else {
+      throw new ApiError(400, 'Superadmins must use impersonation or have a restaurant assigned');
+    }
+  } else if (user.restaurantId) {
+    // Staff with restaurantId
+    restaurant = await Restaurant.findById(user.restaurantId);
+  } else {
+    // Owner
+    restaurant = await Restaurant.findOne({ ownerId: user._id });
+  }
+
   if (!restaurant) {
     throw new ApiError(404, 'Restaurant not found');
   }
@@ -660,8 +705,22 @@ export const getDailyOrderStats = asyncHandler(async (req: Request, res: Respons
   const user = req.user!;
   const { days = 7 } = req.query;
 
-  // Get restaurant
-  const restaurant = await Restaurant.findOne({ ownerId: user._id });
+  // Get restaurant - handle superadmin, staff, and owner cases
+  let restaurant = null;
+  if (user.role === 'superadmin') {
+    if (req.impersonatedRestaurantId) {
+      restaurant = await Restaurant.findById(req.impersonatedRestaurantId);
+    } else if (user.restaurantId) {
+      restaurant = await Restaurant.findById(user.restaurantId);
+    } else {
+      throw new ApiError(400, 'Superadmins must use impersonation or have a restaurant assigned');
+    }
+  } else if (user.restaurantId) {
+    restaurant = await Restaurant.findById(user.restaurantId);
+  } else {
+    restaurant = await Restaurant.findOne({ ownerId: user._id });
+  }
+
   if (!restaurant) {
     throw new ApiError(404, 'Restaurant not found');
   }
@@ -753,8 +812,22 @@ export const getOrderLocationStats = asyncHandler(async (req: Request, res: Resp
   const user = req.user!;
   const { dateFrom, dateTo } = req.query;
 
-  // Get restaurant
-  const restaurant = await Restaurant.findOne({ ownerId: user._id });
+  // Get restaurant - handle superadmin, staff, and owner cases
+  let restaurant = null;
+  if (user.role === 'superadmin') {
+    if (req.impersonatedRestaurantId) {
+      restaurant = await Restaurant.findById(req.impersonatedRestaurantId);
+    } else if (user.restaurantId) {
+      restaurant = await Restaurant.findById(user.restaurantId);
+    } else {
+      throw new ApiError(400, 'Superadmins must use impersonation or have a restaurant assigned');
+    }
+  } else if (user.restaurantId) {
+    restaurant = await Restaurant.findById(user.restaurantId);
+  } else {
+    restaurant = await Restaurant.findOne({ ownerId: user._id });
+  }
+
   if (!restaurant) {
     throw new ApiError(404, 'Restaurant not found');
   }

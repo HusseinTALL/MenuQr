@@ -26,13 +26,14 @@ export default defineConfig({
       manifest: {
         name: 'MenuQR - Menu Digital',
         short_name: 'MenuQR',
-        description: 'Menu digital pour restaurant avec commande WhatsApp',
-        theme_color: '#22c55e',
+        description: 'Menu digital pour restaurant avec commande WhatsApp et panier partagé',
+        theme_color: '#4f46e5',
         background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
         scope: '/',
+        id: 'com.menuqr.app',
         icons: [
           {
             src: 'pwa-192x192.svg',
@@ -48,20 +49,44 @@ export default defineConfig({
         ],
         categories: ['food', 'lifestyle', 'shopping'],
         lang: 'fr',
+        dir: 'ltr',
+        prefer_related_applications: false,
         shortcuts: [
           {
             name: 'Voir le menu',
             short_name: 'Menu',
-            url: '/menu',
+            description: 'Parcourir le menu du restaurant',
+            url: '/',
             icons: [{ src: 'pwa-192x192.svg', sizes: '192x192' }],
           },
           {
             name: 'Mon panier',
             short_name: 'Panier',
+            description: 'Voir votre commande en cours',
             url: '/cart',
             icons: [{ src: 'pwa-192x192.svg', sizes: '192x192' }],
           },
+          {
+            name: 'Mes réservations',
+            short_name: 'Réserver',
+            description: 'Gérer vos réservations',
+            url: '/reservations',
+            icons: [{ src: 'pwa-192x192.svg', sizes: '192x192' }],
+          },
         ],
+        screenshots: [
+          {
+            src: 'pwa-512x512.svg',
+            sizes: '512x512',
+            type: 'image/svg+xml',
+            form_factor: 'narrow',
+            label: 'Menu du restaurant',
+          },
+        ],
+        handle_links: 'preferred',
+        launch_handler: {
+          client_mode: 'navigate-existing',
+        },
       },
 
       workbox: {
@@ -105,6 +130,38 @@ export default defineConfig({
                 options: {
                   headersToCheck: ['etag', 'last-modified'],
                 },
+              },
+            },
+          },
+          {
+            // API requests - NetworkFirst with offline fallback
+            urlPattern: /\/api\/v1\/(dishes|categories|restaurants|menus)/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: `menuqr-api-${CACHE_VERSION}`,
+              networkTimeoutSeconds: 5,
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 60 * 60 * 2, // 2 hours
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            // Table session API - StaleWhileRevalidate for quick access
+            urlPattern: /\/api\/v1\/table-sessions/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: `menuqr-sessions-${CACHE_VERSION}`,
+              networkTimeoutSeconds: 3,
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 30, // 30 minutes
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
               },
             },
           },

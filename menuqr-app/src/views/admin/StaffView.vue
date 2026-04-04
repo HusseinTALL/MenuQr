@@ -29,6 +29,7 @@ import {
   CopyOutlined,
 } from '@ant-design/icons-vue';
 import api, { type StaffMember, type CreateStaffData, type UpdateStaffData } from '@/services/api';
+import { ROLE_PERMISSIONS } from '@/config/permissions';
 
 // State
 const loading = ref(false);
@@ -74,15 +75,89 @@ const statusOptions = [
 // Role color mapping
 const getRoleColor = (role: string) => {
   const colors: Record<string, string> = {
+    owner: 'gold',
     admin: 'purple',
     manager: 'blue',
     kitchen: 'orange',
     cashier: 'green',
     staff: 'default',
-    owner: 'gold',
+    accountant: 'cyan',
+    waiter: 'geekblue',
+    host: 'lime',
+    marketing: 'magenta',
   };
   return colors[role] || 'default';
 };
+
+// Role descriptions shown in the modal when a role is selected
+const ROLE_DESCRIPTIONS: Record<string, { summary: string; areas: string[] }> = {
+  owner:      { summary: 'Accès complet à toutes les fonctionnalités.',             areas: ['Tout'] },
+  admin:      { summary: 'Accès large — sauf facturation.',                         areas: ['Opérations', 'Catalogue', 'Marketing', 'Gestion', 'Configuration'] },
+  manager:    { summary: 'Gestion opérationnelle quotidienne.',                     areas: ['Commandes', 'Tables', 'Réservations', 'KDS', 'Livraisons', 'Personnel (lecture)'] },
+  kitchen:    { summary: 'Accès cuisine uniquement.',                               areas: ['KDS', 'Commandes (statut)', 'Menu (lecture)'] },
+  cashier:    { summary: 'Encaissement et suivi des commandes.',                    areas: ['Commandes', 'Tables', 'Réservations (statut)'] },
+  staff:      { summary: 'Accès minimal — consultation.',                           areas: ['Commandes (statut)', 'Tables (lecture)', 'Réservations (lecture)'] },
+  accountant: { summary: 'Finances, analytics et exports uniquement.',              areas: ['Dashboard', 'Analytics', 'Facturation', 'Statistiques commandes/livraisons', 'Export données'] },
+  waiter:     { summary: 'Prise de commande et service en salle.',                  areas: ['Commandes', 'Tables', 'KDS', 'Menu (lecture)'] },
+  host:       { summary: 'Accueil clients et gestion des réservations.',            areas: ['Tables', 'Réservations'] },
+  marketing:  { summary: 'Campagnes, fidélité et avis clients.',                    areas: ['Campagnes SMS', 'Programme de fidélité', 'Avis clients', 'Analytics'] },
+};
+
+// Permission display labels for the tooltip in the table
+const PERMISSION_LABELS: Record<string, string> = {
+  'dashboard:read': 'Dashboard',
+  'analytics:read': 'Analytics',
+  'orders:read': 'Commandes',
+  'orders:create': 'Créer commandes',
+  'orders:update_status': 'Statut commandes',
+  'orders:delete': 'Supprimer commandes',
+  'tables:read': 'Tables',
+  'tables:update': 'Modifier tables',
+  'reservations:read': 'Réservations',
+  'reservations:create': 'Créer réservations',
+  'kds:access': 'KDS Cuisine',
+  'dishes:read': 'Menu',
+  'categories:read': 'Catégories',
+  'campaigns:read': 'Campagnes',
+  'campaigns:send': 'Envoyer campagnes',
+  'loyalty:read': 'Fidélité',
+  'loyalty:manage': 'Gérer fidélité',
+  'reviews:read': 'Avis',
+  'reviews:moderate': 'Modérer avis',
+  'staff:read': 'Personnel',
+  'billing:read': 'Facturation',
+  'billing:manage': 'Gérer facturation',
+  'deliveries:read': 'Livraisons',
+  'drivers:read': 'Livreurs',
+  'restaurant:settings': 'Paramètres',
+  'data:export': 'Export données',
+};
+
+// Key permissions to highlight per role (max 4, shown as tags in the table)
+const getKeyPermissions = (role: string): string[] => {
+  const perms = ROLE_PERMISSIONS[role] ?? [];
+  // Pick the most descriptive permissions for display, capped at 4
+  const priority = ['kds:access', 'billing:manage', 'campaigns:send', 'loyalty:manage', 'data:export',
+    'orders:create', 'orders:delete', 'reservations:create', 'staff:read', 'analytics:read',
+    'tables:update', 'reviews:moderate', 'restaurant:settings', 'deliveries:read'];
+  const highlights = priority.filter(p => perms.includes(p as never));
+  if (highlights.length >= 2) return highlights.slice(0, 3);
+  // Fallback: first 3 permissions that have a label
+  return perms.filter(p => PERMISSION_LABELS[p]).slice(0, 3);
+};
+
+// Role info for the currently selected role in the modal
+const selectedRoleInfo = computed(() => {
+  const role = formData.value.role;
+  if (!role) return null;
+  return ROLE_DESCRIPTIONS[role] ?? null;
+});
+
+const selectedRolePermissionCount = computed(() => {
+  const role = formData.value.role;
+  if (!role) return 0;
+  return (ROLE_PERMISSIONS[role] ?? []).length;
+});
 
 // Table columns
 const columns: ColumnsType<StaffMember> = [
@@ -103,14 +178,21 @@ const columns: ColumnsType<StaffMember> = [
     key: 'role',
   },
   {
+    title: 'Accès clés',
+    key: 'permissions',
+    width: 260,
+  },
+  {
     title: 'Statut',
     dataIndex: 'isActive',
     key: 'isActive',
+    width: 90,
   },
   {
     title: '2FA',
     dataIndex: 'twoFactorEnabled',
     key: 'twoFactorEnabled',
+    width: 90,
   },
   {
     title: 'Dernière connexion',
@@ -283,7 +365,7 @@ onMounted(() => {
         <UserOutlined />
         Gestion du personnel
       </h1>
-      <Button type="primary" @click="openCreateModal">
+      <Button v-permission="'staff:create'" type="primary" @click="openCreateModal">
         <PlusOutlined />
         Ajouter un membre
       </Button>
@@ -335,9 +417,28 @@ onMounted(() => {
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'role'">
-            <Tag :color="getRoleColor(record.role)">
-              {{ record.roleDisplayName }}
-            </Tag>
+            <Tooltip :title="ROLE_DESCRIPTIONS[record.role]?.summary">
+              <Tag :color="getRoleColor(record.role)">
+                {{ record.roleDisplayName }}
+              </Tag>
+            </Tooltip>
+          </template>
+          <template v-else-if="column.key === 'permissions'">
+            <div class="permission-tags">
+              <Tag
+                v-for="perm in getKeyPermissions(record.role)"
+                :key="perm"
+                class="perm-tag"
+              >
+                {{ PERMISSION_LABELS[perm] ?? perm }}
+              </Tag>
+              <span
+                v-if="(ROLE_PERMISSIONS[record.role]?.length ?? 0) > 3"
+                class="perm-more"
+              >
+                +{{ (ROLE_PERMISSIONS[record.role]?.length ?? 0) - 3 }} autres
+              </span>
+            </div>
           </template>
           <template v-else-if="column.key === 'isActive'">
             <Tag :color="record.isActive ? 'success' : 'error'">
@@ -355,7 +456,7 @@ onMounted(() => {
           <template v-else-if="column.key === 'actions'">
             <Space>
               <Tooltip title="Modifier">
-                <Button type="text" size="small" @click="openEditModal(record as StaffMember)">
+                <Button v-permission="'staff:update'" type="text" size="small" @click="openEditModal(record as StaffMember)">
                   <EditOutlined />
                 </Button>
               </Tooltip>
@@ -367,11 +468,12 @@ onMounted(() => {
                 />
               </Tooltip>
               <Tooltip title="Réinitialiser le mot de passe">
-                <Button type="text" size="small" @click="handleResetPassword(record.id)">
+                <Button v-permission="'staff:update'" type="text" size="small" @click="handleResetPassword(record.id)">
                   <KeyOutlined />
                 </Button>
               </Tooltip>
               <Popconfirm
+                v-permission="'staff:delete'"
                 title="Supprimer ce membre ?"
                 description="Cette action est irréversible."
                 ok-text="Supprimer"
@@ -414,6 +516,28 @@ onMounted(() => {
             :options="availableRoles.map((r) => ({ label: r.label, value: r.value }))"
             placeholder="Sélectionner un rôle"
           />
+        </FormItem>
+
+        <!-- Role preview -->
+        <FormItem v-if="selectedRoleInfo" :wrapper-col="{ offset: 6, span: 18 }">
+          <div class="role-preview">
+            <div class="role-preview-header">
+              <Tag :color="getRoleColor(formData.role)" class="role-preview-tag">
+                {{ availableRoles.find(r => r.value === formData.role)?.label ?? formData.role }}
+              </Tag>
+              <span class="role-perm-count">{{ selectedRolePermissionCount }} permission(s)</span>
+            </div>
+            <p class="role-summary">{{ selectedRoleInfo.summary }}</p>
+            <div class="role-areas">
+              <Tag
+                v-for="area in selectedRoleInfo.areas"
+                :key="area"
+                class="area-tag"
+              >
+                {{ area }}
+              </Tag>
+            </div>
+          </div>
         </FormItem>
       </Form>
       <Alert
@@ -476,5 +600,68 @@ onMounted(() => {
 .password-display {
   display: flex;
   gap: 8px;
+}
+
+/* Permissions column */
+.permission-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.perm-tag {
+  font-size: 11px;
+  padding: 0 6px;
+  line-height: 18px;
+}
+
+.perm-more {
+  font-size: 11px;
+  color: #8c8c8c;
+  white-space: nowrap;
+}
+
+/* Role preview in modal */
+.role-preview {
+  background: #f5f5f5;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.role-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.role-preview-tag {
+  margin: 0;
+}
+
+.role-perm-count {
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.role-summary {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #595959;
+}
+
+.role-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.area-tag {
+  font-size: 11px;
+  background: #e6f4ff;
+  border-color: #91caff;
+  color: #0958d9;
 }
 </style>

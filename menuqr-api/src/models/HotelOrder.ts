@@ -388,7 +388,7 @@ hotelOrderSchema.index({ hotelId: 1, roomNumber: 1 });
 hotelOrderSchema.index({ hotelId: 1, floor: 1, status: 1 });
 hotelOrderSchema.index({ hotelId: 1, guestId: 1 });
 hotelOrderSchema.index({ roomId: 1, createdAt: -1 });
-hotelOrderSchema.index({ orderNumber: 1 }, { unique: true });
+// orderNumber index created by unique: true on field
 hotelOrderSchema.index({ 'assignedTo.staffId': 1, status: 1 });
 hotelOrderSchema.index({ hotelId: 1, isScheduled: 1, scheduledFor: 1 });
 hotelOrderSchema.index({ hotelId: 1, paymentStatus: 1 });

@@ -684,4 +684,81 @@ export function useDeliveryTracking(deliveryId: string) {
   };
 }
 
+// ============================================================
+// Delegation Event Hooks
+// ============================================================
+
+export interface DelegationApprovedData {
+  delegationId: string;
+  token: string;
+  permission: string;
+  resourceLabel?: string;
+  expiresAt: string;
+  adminNote?: string;
+}
+
+export interface DelegationRejectedData {
+  delegationId: string;
+  rejectionReason?: string;
+}
+
+export interface DelegationRequestData {
+  delegationId: string;
+  requestedBy: string;
+  permission: string;
+  resourceLabel?: string;
+  staffReason: string;
+}
+
+export interface DelegationUsedData {
+  delegationId: string;
+  action: string;
+  resourceLabel: string;
+  executedBy: string;
+}
+
+/**
+ * Hook for delegation events — use in staff views that may trigger delegation
+ */
+export function useDelegationEvents() {
+  const onApproved = (callback: (data: DelegationApprovedData) => void) => {
+    socket?.on('delegation:approved', callback);
+    return () => socket?.off('delegation:approved', callback);
+  };
+
+  const onRejected = (callback: (data: DelegationRejectedData) => void) => {
+    socket?.on('delegation:rejected', callback);
+    return () => socket?.off('delegation:rejected', callback);
+  };
+
+  onUnmounted(() => {
+    socket?.off('delegation:approved');
+    socket?.off('delegation:rejected');
+  });
+
+  return { onApproved, onRejected };
+}
+
+/**
+ * Hook for admin delegation panel — listens for incoming requests & usage confirmations
+ */
+export function useAdminDelegationEvents() {
+  const onRequest = (callback: (data: DelegationRequestData) => void) => {
+    socket?.on('delegation:request', callback);
+    return () => socket?.off('delegation:request', callback);
+  };
+
+  const onUsed = (callback: (data: DelegationUsedData) => void) => {
+    socket?.on('delegation:used', callback);
+    return () => socket?.off('delegation:used', callback);
+  };
+
+  onUnmounted(() => {
+    socket?.off('delegation:request');
+    socket?.off('delegation:used');
+  });
+
+  return { onRequest, onUsed };
+}
+
 export default useSocket;

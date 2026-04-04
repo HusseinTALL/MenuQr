@@ -245,7 +245,7 @@ roomSchema.index({ hotelId: 1, roomNumber: 1 }, { unique: true });
 roomSchema.index({ hotelId: 1, floor: 1 });
 roomSchema.index({ hotelId: 1, status: 1 });
 roomSchema.index({ hotelId: 1, building: 1, floor: 1 });
-roomSchema.index({ qrCode: 1 }, { unique: true });
+// qrCode index created by unique: true on field
 roomSchema.index({ hotelId: 1, isActive: 1 });
 roomSchema.index({ hotelId: 1, type: 1 });
 roomSchema.index({ 'currentGuest.guestId': 1 });

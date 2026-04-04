@@ -18,13 +18,15 @@ import {
   getRolePermissions,
 } from '../config/permissions.js';
 import type { IUser } from '../models/User.js';
+import type { IDelegationToken } from '../models/DelegationToken.js';
 
-// Extend Express Request to include user
+// Extend Express Request to include user and optional delegation token
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       user?: IUser;
+      delegation?: IDelegationToken;
     }
   }
 }

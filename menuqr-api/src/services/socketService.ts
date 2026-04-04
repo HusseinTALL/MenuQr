@@ -14,6 +14,11 @@ interface AuthenticatedSocket extends Socket {
   userId?: string;
   userRole?: string;
   restaurantId?: string;
+  tableSession?: {
+    restaurantId: string;
+    tableNumber: string;
+    participantId: string;
+  };
 }
 
 interface OrderEventData {
@@ -102,7 +107,8 @@ export function initializeSocket(httpServer: HttpServer): Server {
     });
 
     // Join restaurant room if authenticated admin/staff
-    if (socket.restaurantId && (socket.userRole === 'owner' || socket.userRole === 'admin' || socket.userRole === 'staff')) {
+    const adminRoles = ['owner', 'admin', 'manager', 'staff', 'accountant', 'waiter', 'host', 'marketing'];
+    if (socket.restaurantId && socket.userRole && adminRoles.includes(socket.userRole)) {
       socket.join(`restaurant:${socket.restaurantId}`);
       socket.join(`restaurant:${socket.restaurantId}:admin`);
       logger.debug('Socket joined restaurant admin room', { restaurantId: socket.restaurantId });
@@ -278,6 +284,44 @@ export function initializeSocket(httpServer: HttpServer): Server {
           acknowledgedAt: new Date(),
         });
       }
+    });
+
+    // =========================================
+    // Table Session (Shared Cart) Handlers
+    // =========================================
+
+    // Handle joining table session room
+    socket.on('join:table', (data: { restaurantId: string; tableNumber: string; participantId: string }) => {
+      const room = `table:${data.restaurantId}:${data.tableNumber}`;
+      socket.join(room);
+      socket.tableSession = {
+        restaurantId: data.restaurantId,
+        tableNumber: data.tableNumber,
+        participantId: data.participantId,
+      };
+      logger.debug('Socket joined table session room', { room, participantId: data.participantId });
+    });
+
+    // Handle leaving table session room
+    socket.on('leave:table', (data: { restaurantId: string; tableNumber: string }) => {
+      const room = `table:${data.restaurantId}:${data.tableNumber}`;
+      socket.leave(room);
+
+      // Update participant connection status
+      if (socket.tableSession) {
+        import('./tableSessionService.js').then((service) => {
+          service.updateParticipantConnection(
+            `${data.restaurantId}:${data.tableNumber}`, // Will need to look up by table
+            socket.tableSession!.participantId,
+            false
+          ).catch((err) => {
+            logger.debug('Failed to update participant connection on leave', { error: err.message });
+          });
+        });
+      }
+
+      socket.tableSession = undefined;
+      logger.debug('Socket left table session room', { room });
     });
 
     // Handle disconnect
@@ -540,6 +584,109 @@ export function emitDeliveryCompleted(deliveryId: string, data: {
   logger.debug('Emitted delivery completed', { deliveryId });
 }
 
+// ===========================================
+// Table Session (Shared Cart) Event Emitters
+// ===========================================
+
+/**
+ * Emit table session event to all participants
+ */
+export function emitTableSessionEvent(
+  restaurantId: string,
+  tableNumber: string,
+  event: string,
+  data: unknown
+): void {
+  if (!io) {return;}
+
+  const room = `table:${restaurantId}:${tableNumber}`;
+  io.to(room).emit(event, data);
+
+  logger.debug('Emitted table session event', { room, event });
+}
+
+/**
+ * Emit cart sync event (full cart state) to a participant
+ */
+export function emitCartSync(
+  restaurantId: string,
+  tableNumber: string,
+  data: {
+    sharedCart: unknown[];
+    cartSubtotal: number;
+    participants: unknown[];
+    status: string;
+  }
+): void {
+  if (!io) {return;}
+
+  const room = `table:${restaurantId}:${tableNumber}`;
+  io.to(room).emit('cart:sync', data);
+
+  logger.debug('Emitted cart sync', { room, itemCount: data.sharedCart.length });
+}
+
+// ===========================================
+// Delegation Event Emitters
+// ===========================================
+
+/**
+ * Notify admins/managers of a new delegation request
+ */
+export function emitDelegationRequest(restaurantId: string, data: {
+  delegationId: string;
+  requestedBy: string;
+  permission: string;
+  resourceLabel?: string;
+  staffReason: string;
+}): void {
+  if (!io) {return;}
+  io.to(`restaurant:${restaurantId}:admin`).emit('delegation:request', data);
+  logger.debug('Emitted delegation request', { restaurantId, permission: data.permission });
+}
+
+/**
+ * Notify a staff member their delegation was approved
+ */
+export function emitDelegationApproved(userId: string, data: {
+  delegationId: string;
+  token: string;
+  permission: string;
+  resourceLabel?: string;
+  expiresAt: Date;
+  adminNote?: string;
+}): void {
+  if (!io) {return;}
+  io.to(`user:${userId}`).emit('delegation:approved', data);
+  logger.debug('Emitted delegation approved', { userId });
+}
+
+/**
+ * Notify a staff member their delegation was rejected
+ */
+export function emitDelegationRejected(userId: string, data: {
+  delegationId: string;
+  rejectionReason?: string;
+}): void {
+  if (!io) {return;}
+  io.to(`user:${userId}`).emit('delegation:rejected', data);
+  logger.debug('Emitted delegation rejected', { userId });
+}
+
+/**
+ * Notify the approving admin that the delegation was used
+ */
+export function emitDelegationUsed(userId: string, data: {
+  delegationId: string;
+  action: string;
+  resourceLabel: string;
+  executedBy: string;
+}): void {
+  if (!io) {return;}
+  io.to(`user:${userId}`).emit('delegation:used', data);
+  logger.debug('Emitted delegation used', { userId });
+}
+
 export default {
   initializeSocket,
   getIO,
@@ -557,4 +704,12 @@ export default {
   emitDeliveryAssignment,
   emitDriverLocation,
   emitDeliveryCompleted,
+  // Table Session (Shared Cart)
+  emitTableSessionEvent,
+  emitCartSync,
+  // Delegation
+  emitDelegationRequest,
+  emitDelegationApproved,
+  emitDelegationRejected,
+  emitDelegationUsed,
 };

@@ -311,7 +311,20 @@ export const getReservations = asyncHandler(
       sortOrder = 'asc',
     } = req.query;
 
-    const restaurant = await Restaurant.findOne({ ownerId: user._id });
+    // Get restaurant - handle superadmin, staff, and owner cases
+    let restaurant;
+    if (user.role === 'superadmin') {
+      if (req.impersonatedRestaurantId) {
+        restaurant = await Restaurant.findById(req.impersonatedRestaurantId);
+      } else if (user.restaurantId) {
+        restaurant = await Restaurant.findById(user.restaurantId);
+      }
+    } else if (user.restaurantId) {
+      restaurant = await Restaurant.findById(user.restaurantId);
+    } else {
+      restaurant = await Restaurant.findOne({ ownerId: user._id });
+    }
+
     if (!restaurant) {
       throw new ApiError(404, 'Restaurant non trouvé');
     }
@@ -679,7 +692,22 @@ export const getReservationStats = asyncHandler(
     const user = req.user!;
     const { dateFrom, dateTo } = req.query;
 
-    const restaurant = await Restaurant.findOne({ ownerId: user._id });
+    // Get restaurant - handle superadmin, staff, and owner cases
+    let restaurant = null;
+    if (user.role === 'superadmin') {
+      if (req.impersonatedRestaurantId) {
+        restaurant = await Restaurant.findById(req.impersonatedRestaurantId);
+      } else if (user.restaurantId) {
+        restaurant = await Restaurant.findById(user.restaurantId);
+      } else {
+        throw new ApiError(400, 'Superadmins must use impersonation to access restaurant data');
+      }
+    } else if (user.restaurantId) {
+      restaurant = await Restaurant.findById(user.restaurantId);
+    } else {
+      restaurant = await Restaurant.findOne({ ownerId: user._id });
+    }
+
     if (!restaurant) {
       throw new ApiError(404, 'Restaurant non trouvé');
     }

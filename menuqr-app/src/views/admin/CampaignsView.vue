@@ -600,6 +600,7 @@ onMounted(fetchData);
               <template #icon><ReloadOutlined /></template>
             </a-button>
             <a-button
+              v-permission="'campaigns:create'"
               type="primary"
               size="large"
               class="create-button"
@@ -800,6 +801,7 @@ onMounted(fetchData);
 
         <a-button
           v-if="!searchQuery && !statusFilter"
+          v-permission="'campaigns:create'"
           type="primary"
           size="large"
           @click="openCreateModal"
@@ -916,6 +918,7 @@ onMounted(fetchData);
                 <!-- Primary action -->
                 <a-button
                   v-if="campaign.status === 'draft'"
+                  v-permission="'campaigns:send'"
                   type="primary"
                   @click="openSendModal(campaign)"
                 >
@@ -940,19 +943,19 @@ onMounted(fetchData);
                   </a-tooltip>
 
                   <a-tooltip v-if="campaign.status === 'draft'" title="Modifier">
-                    <a-button type="text" @click="openEditModal(campaign)">
+                    <a-button v-permission="'campaigns:update'" type="text" @click="openEditModal(campaign)">
                       <template #icon><EditOutlined /></template>
                     </a-button>
                   </a-tooltip>
 
                   <a-tooltip title="Dupliquer">
-                    <a-button type="text" @click="duplicateCampaign(campaign)">
+                    <a-button v-permission="'campaigns:create'" type="text" @click="duplicateCampaign(campaign)">
                       <template #icon><CopyOutlined /></template>
                     </a-button>
                   </a-tooltip>
 
                   <a-tooltip v-if="campaign.status !== 'sending'" title="Supprimer">
-                    <a-button type="text" danger @click="confirmDelete(campaign)">
+                    <a-button v-permission="'campaigns:delete'" type="text" danger @click="confirmDelete(campaign)">
                       <template #icon><DeleteOutlined /></template>
                     </a-button>
                   </a-tooltip>

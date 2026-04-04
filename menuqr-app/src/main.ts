@@ -7,6 +7,7 @@ import router from './router';
 import i18n from './i18n';
 import setupAntd from './plugins/antd';
 import { initializeSentry } from './plugins/sentry';
+import { registerPermissionDirective } from './directives/permission';
 
 import './assets/styles/main.css';
 // Ant Design styles
@@ -33,6 +34,9 @@ app.use(i18n);
 
 // Setup Ant Design Vue (admin + client interfaces)
 setupAntd(app);
+
+// Register global directives
+registerPermissionDirective(app);
 
 // Mount app
 app.mount('#app');

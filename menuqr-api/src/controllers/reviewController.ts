@@ -20,6 +20,49 @@ import {
 import { emitNewReview } from '../services/socketService.js';
 import * as auditService from '../services/auditService.js';
 
+/**
+ * Helper to get restaurant for admin operations
+ * Handles superadmin, staff, and owner cases
+ */
+async function getRestaurantForUser(req: Request): Promise<typeof Restaurant.prototype> {
+  const user = req.user!;
+  let restaurant;
+
+  if (user.role === 'superadmin') {
+    if (req.impersonatedRestaurantId) {
+      restaurant = await Restaurant.findById(req.impersonatedRestaurantId);
+    } else if (user.restaurantId) {
+      restaurant = await Restaurant.findById(user.restaurantId);
+    }
+  } else if (user.restaurantId) {
+    restaurant = await Restaurant.findById(user.restaurantId);
+  } else {
+    restaurant = await Restaurant.findOne({ ownerId: user._id });
+  }
+
+  if (!restaurant) {
+    throw new ApiError(404, 'Restaurant non trouvé');
+  }
+
+  return restaurant;
+}
+
+/**
+ * Check if user can manage a restaurant (for moderation actions)
+ */
+function canManageRestaurant(user: Express.User, restaurant: typeof Restaurant.prototype): boolean {
+  if (user.role === 'superadmin') {
+    return true;
+  }
+  if (user.restaurantId?.toString() === restaurant._id.toString()) {
+    return true;
+  }
+  if (restaurant.ownerId?.toString() === user._id.toString()) {
+    return true;
+  }
+  return false;
+}
+
 // =====================
 // Customer Endpoints
 // =====================
@@ -444,7 +487,6 @@ export const getRestaurantReviewStatsPublic = asyncHandler(
  * Get all reviews for admin (with filters)
  */
 export const getAdminReviews = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-  const user = req.user!;
   const {
     page = 1,
     limit = 20,
@@ -457,11 +499,8 @@ export const getAdminReviews = asyncHandler(async (req: Request, res: Response):
     sort = 'recent',
   } = req.query;
 
-  // Get restaurant for this owner
-  const restaurant = await Restaurant.findOne({ ownerId: user._id });
-  if (!restaurant) {
-    throw new ApiError(404, 'Restaurant non trouvé');
-  }
+  // Get restaurant for this user (handles superadmin, staff, owner)
+  const restaurant = await getRestaurantForUser(req);
 
   const filters: ReviewFilters = {
     restaurantId: restaurant._id,
@@ -493,12 +532,8 @@ export const getAdminReviews = asyncHandler(async (req: Request, res: Response):
  */
 export const getPendingReviews = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    const user = req.user!;
-
-    const restaurant = await Restaurant.findOne({ ownerId: user._id });
-    if (!restaurant) {
-      throw new ApiError(404, 'Restaurant non trouvé');
-    }
+    // Get restaurant for this user (handles superadmin, staff, owner)
+    const restaurant = await getRestaurantForUser(req);
 
     const reviews = await Review.find({
       restaurantId: restaurant._id,
@@ -521,12 +556,8 @@ export const getPendingReviews = asyncHandler(
  */
 export const getAdminReviewStatsController = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    const user = req.user!;
-
-    const restaurant = await Restaurant.findOne({ ownerId: user._id });
-    if (!restaurant) {
-      throw new ApiError(404, 'Restaurant non trouvé');
-    }
+    // Get restaurant for this user (handles superadmin, staff, owner)
+    const restaurant = await getRestaurantForUser(req);
 
     const stats = await getAdminReviewStats(restaurant._id);
 
@@ -550,9 +581,9 @@ export const approveReview = asyncHandler(async (req: Request, res: Response): P
     throw new ApiError(404, 'Avis non trouvé');
   }
 
-  // Verify ownership
+  // Verify ownership (handles superadmin, staff, owner)
   const restaurant = await Restaurant.findById(review.restaurantId);
-  if (!restaurant || restaurant.ownerId.toString() !== user._id.toString()) {
+  if (!restaurant || !canManageRestaurant(user, restaurant)) {
     throw new ApiError(403, 'Non autorisé à modérer cet avis');
   }
 
@@ -614,9 +645,9 @@ export const rejectReview = asyncHandler(async (req: Request, res: Response): Pr
     throw new ApiError(404, 'Avis non trouvé');
   }
 
-  // Verify ownership
+  // Verify ownership (handles superadmin, staff, owner)
   const restaurant = await Restaurant.findById(review.restaurantId);
-  if (!restaurant || restaurant.ownerId.toString() !== user._id.toString()) {
+  if (!restaurant || !canManageRestaurant(user, restaurant)) {
     throw new ApiError(403, 'Non autorisé à modérer cet avis');
   }
 
@@ -671,9 +702,9 @@ export const respondToReview = asyncHandler(async (req: Request, res: Response):
     throw new ApiError(404, 'Avis non trouvé');
   }
 
-  // Verify ownership
+  // Verify ownership (handles superadmin, staff, owner)
   const restaurant = await Restaurant.findById(review.restaurantId);
-  if (!restaurant || restaurant.ownerId.toString() !== user._id.toString()) {
+  if (!restaurant || !canManageRestaurant(user, restaurant)) {
     throw new ApiError(403, 'Non autorisé à répondre à cet avis');
   }
 
@@ -713,9 +744,9 @@ export const deleteReview = asyncHandler(async (req: Request, res: Response): Pr
     throw new ApiError(404, 'Avis non trouvé');
   }
 
-  // Verify ownership
+  // Verify ownership (handles superadmin, staff, owner)
   const restaurant = await Restaurant.findById(review.restaurantId);
-  if (!restaurant || restaurant.ownerId.toString() !== user._id.toString()) {
+  if (!restaurant || !canManageRestaurant(user, restaurant)) {
     throw new ApiError(403, 'Non autorisé à supprimer cet avis');
   }
 
@@ -788,12 +819,8 @@ export const checkCanReview = asyncHandler(async (req: Request, res: Response): 
  */
 export const getReviewDistribution = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    const user = req.user!;
-
-    const restaurant = await Restaurant.findOne({ ownerId: user._id });
-    if (!restaurant) {
-      throw new ApiError(404, 'Restaurant non trouvé');
-    }
+    // Get restaurant for this user (handles superadmin, staff, owner)
+    const restaurant = await getRestaurantForUser(req);
 
     const distribution = await Review.aggregate([
       {
@@ -842,13 +869,10 @@ export const getReviewDistribution = asyncHandler(
  */
 export const getReviewTrend = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    const user = req.user!;
     const { period = 'week', months = 6 } = req.query;
 
-    const restaurant = await Restaurant.findOne({ ownerId: user._id });
-    if (!restaurant) {
-      throw new ApiError(404, 'Restaurant non trouvé');
-    }
+    // Get restaurant for this user (handles superadmin, staff, owner)
+    const restaurant = await getRestaurantForUser(req);
 
     const monthsNum = Math.min(Number(months), 12);
     const startDate = new Date();

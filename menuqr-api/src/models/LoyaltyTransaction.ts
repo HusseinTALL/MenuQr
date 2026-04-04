@@ -42,7 +42,7 @@ const loyaltyTransactionSchema = new Schema<ILoyaltyTransaction>(
     orderId: {
       type: Schema.Types.ObjectId,
       ref: 'Order',
-      index: true,
+      // Sparse index defined below to only index docs with orderId
     },
     type: {
       type: String,

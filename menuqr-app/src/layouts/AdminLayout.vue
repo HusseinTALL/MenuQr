@@ -4,9 +4,11 @@ import { useRouter, useRoute } from 'vue-router';
 import { useAdminAuthStore } from '@/stores/adminAuth';
 import { useSidebarBadges } from '@/composables/useSidebarBadges';
 import { useNotifications } from '@/composables/useNotifications';
+import { usePermissions } from '@/composables/usePermissions';
 import { menuQRTheme, antdLocale } from '@/plugins/antd';
 import api from '@/services/api';
 import '@/styles/admin-responsive.css';
+import DelegationApprovalPanel from '@/components/admin/DelegationApprovalPanel.vue';
 import {
   HomeOutlined,
   FileTextOutlined,
@@ -39,6 +41,7 @@ const route = useRoute();
 const authStore = useAdminAuthStore();
 const { badges } = useSidebarBadges();
 const { notifications, unreadCount, hasUnread, markAsRead, markAllAsRead } = useNotifications();
+const { can } = usePermissions();
 
 const collapsed = ref(false);
 const searchQuery = ref('');
@@ -105,50 +108,64 @@ watch(() => route.path, () => {
   mobileDrawerVisible.value = false;
 });
 
-// Menu groups configuration
-const menuGroups = computed(() => [
-  {
-    label: 'OPÉRATIONS',
-    items: [
-      { key: '/admin', icon: HomeOutlined, label: 'Dashboard', badge: 0 },
-      { key: '/admin/orders', icon: FileTextOutlined, label: 'Commandes', badge: badges.value.pendingOrders },
-      { key: '/admin/deliveries', icon: ShopOutlined, label: 'Livraisons', badge: 0 },
-      { key: '/admin/delivery-batching', icon: ThunderboltOutlined, label: 'Lots', badge: 0 },
-      { key: '/admin/kds', icon: FireOutlined, label: 'Cuisine (KDS)', badge: 0 },
-      { key: '/admin/reservations', icon: CalendarOutlined, label: 'Réservations', badge: badges.value.todayReservations },
-      { key: '/admin/tables', icon: TableOutlined, label: 'Tables', badge: 0 },
-    ],
-  },
-  {
-    label: 'CATALOGUE',
-    items: [
-      { key: '/admin/dishes', icon: BookOutlined, label: 'Menu', badge: 0 },
-      { key: '/admin/categories', icon: AppstoreOutlined, label: 'Catégories', badge: 0 },
-    ],
-  },
-  {
-    label: 'MARKETING',
-    items: [
-      { key: '/admin/campaigns', icon: MessageOutlined, label: 'Campagnes SMS', badge: 0 },
-      { key: '/admin/loyalty', icon: StarOutlined, label: 'Fidélité', badge: 0 },
-    ],
-  },
-  {
-    label: 'GESTION',
-    items: [
-      { key: '/admin/staff', icon: UserOutlined, label: 'Personnel', badge: 0 },
-      { key: '/admin/drivers', icon: CarOutlined, label: 'Livreurs', badge: 0 },
-      { key: '/admin/reviews', icon: StarOutlined, label: 'Avis Clients', badge: badges.value.pendingReviews },
-    ],
-  },
-  {
-    label: 'CONFIGURATION',
-    items: [
-      { key: '/admin/billing', icon: CreditCardOutlined, label: 'Abonnement', badge: 0 },
-      { key: '/admin/settings', icon: SettingOutlined, label: 'Paramètres', badge: 0 },
-    ],
-  },
-]);
+// Menu groups configuration — items filtered by role permissions
+const menuGroups = computed(() => {
+  const allGroups = [
+    {
+      label: 'OPÉRATIONS',
+      items: [
+        { key: '/admin',                   icon: HomeOutlined,       label: 'Dashboard',      badge: 0,                                  permission: null },
+        { key: '/admin/orders',            icon: FileTextOutlined,   label: 'Commandes',      badge: badges.value.pendingOrders,         permission: 'orders:read' },
+        { key: '/admin/deliveries',        icon: ShopOutlined,       label: 'Livraisons',     badge: 0,                                  permission: 'deliveries:read' },
+        { key: '/admin/delivery-batching', icon: ThunderboltOutlined, label: 'Lots',          badge: 0,                                  permission: 'deliveries:read' },
+        { key: '/admin/kds',               icon: FireOutlined,       label: 'Cuisine (KDS)',  badge: 0,                                  permission: 'kds:access' },
+        { key: '/admin/reservations',      icon: CalendarOutlined,   label: 'Réservations',   badge: badges.value.todayReservations,     permission: 'reservations:read' },
+        { key: '/admin/tables',            icon: TableOutlined,      label: 'Tables',         badge: 0,                                  permission: 'tables:read' },
+      ],
+    },
+    {
+      label: 'CATALOGUE',
+      items: [
+        { key: '/admin/dishes',      icon: BookOutlined,      label: 'Menu',       badge: 0, permission: 'dishes:read' },
+        { key: '/admin/categories',  icon: AppstoreOutlined,  label: 'Catégories', badge: 0, permission: 'categories:read' },
+      ],
+    },
+    {
+      label: 'MARKETING',
+      items: [
+        { key: '/admin/campaigns',  icon: MessageOutlined,  label: 'Campagnes SMS',  badge: 0, permission: 'campaigns:read' },
+        { key: '/admin/loyalty',    icon: StarOutlined,     label: 'Fidélité',        badge: 0, permission: 'loyalty:read' },
+        { key: '/admin/reviews',    icon: StarOutlined,     label: 'Avis Clients',   badge: badges.value.pendingReviews, permission: 'reviews:read' },
+      ],
+    },
+    {
+      label: 'GESTION',
+      items: [
+        { key: '/admin/staff',    icon: UserOutlined,  label: 'Personnel',  badge: 0, permission: 'staff:read' },
+        { key: '/admin/drivers',  icon: CarOutlined,   label: 'Livreurs',   badge: 0, permission: 'drivers:read' },
+      ],
+    },
+    {
+      label: 'FINANCES',
+      items: [
+        { key: '/admin/billing',  icon: CreditCardOutlined,  label: 'Abonnement',  badge: 0, permission: 'billing:read' },
+      ],
+    },
+    {
+      label: 'CONFIGURATION',
+      items: [
+        { key: '/admin/settings',  icon: SettingOutlined,  label: 'Paramètres',  badge: 0, permission: 'restaurant:settings' },
+      ],
+    },
+  ];
+
+  return allGroups
+    .map(group => ({
+      ...group,
+      items: group.items.filter(item => !item.permission || can(item.permission)),
+    }))
+    .filter(group => group.items.length > 0);
+});
 
 // Get selected keys based on current route
 const selectedKey = computed(() => {
@@ -198,7 +215,7 @@ const handleLogout = async () => {
 // Open public menu
 const openPublicMenu = () => {
   if (restaurant.value?.slug) {
-    window.open(`/menu/${restaurant.value.slug}`, '_blank');
+    window.open(`/r/${restaurant.value.slug}`, '_blank');
   }
 };
 
@@ -555,6 +572,9 @@ onUnmounted(() => {
 
             <!-- Header Right: Notifications & User -->
             <div class="header-right">
+              <!-- Delegation Approval Panel (visible to owner/admin/manager) -->
+              <DelegationApprovalPanel />
+
               <!-- Notifications Dropdown -->
               <a-dropdown
                 v-model:open="notificationsVisible"

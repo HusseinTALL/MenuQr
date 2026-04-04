@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import type { Permission } from '../config/permissions.js';
 
 // Available roles for staff/admin users (restaurant + hotel)
-export type RestaurantRole = 'owner' | 'admin' | 'manager' | 'kitchen' | 'cashier' | 'staff';
+export type RestaurantRole = 'owner' | 'admin' | 'manager' | 'kitchen' | 'cashier' | 'staff' | 'accountant' | 'waiter' | 'host' | 'marketing';
 export type HotelRole = 'hotel_owner' | 'hotel_manager' | 'reception' | 'room_service' | 'hotel_kitchen' | 'concierge';
 export type UserRole = 'superadmin' | RestaurantRole | HotelRole | 'delivery_driver';
 
@@ -79,6 +79,8 @@ const userSchema = new Schema<IUser>(
         'superadmin',
         // Restaurant roles
         'owner', 'admin', 'manager', 'kitchen', 'cashier', 'staff', 'delivery_driver',
+        // New specialized restaurant roles
+        'accountant', 'waiter', 'host', 'marketing',
         // Hotel roles
         'hotel_owner', 'hotel_manager', 'reception', 'room_service', 'hotel_kitchen', 'concierge',
       ],

@@ -100,6 +100,36 @@ router.get('/slug/:slug', getRestaurantBySlug);
 
 /**
  * @swagger
+ * /restaurants/me/restaurant:
+ *   get:
+ *     summary: Get current user's restaurant
+ *     tags: [Restaurants]
+ *     security:
+ *       - AdminAuth: []
+ *     responses:
+ *       200:
+ *         description: User's restaurant
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     restaurant:
+ *                       $ref: '#/components/schemas/Restaurant'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
+router.get('/me/restaurant', authenticate, hasPermission(PERMISSIONS.RESTAURANT_READ), getMyRestaurant);
+
+/**
+ * @swagger
  * /restaurants/{id}:
  *   get:
  *     summary: Get restaurant by ID
@@ -232,36 +262,6 @@ router.post(
   validate(createRestaurantValidator),
   createRestaurant
 );
-
-/**
- * @swagger
- * /restaurants/me/restaurant:
- *   get:
- *     summary: Get current user's restaurant
- *     tags: [Restaurants]
- *     security:
- *       - AdminAuth: []
- *     responses:
- *       200:
- *         description: User's restaurant
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                 data:
- *                   type: object
- *                   properties:
- *                     restaurant:
- *                       $ref: '#/components/schemas/Restaurant'
- *       401:
- *         $ref: '#/components/responses/Unauthorized'
- *       404:
- *         $ref: '#/components/responses/NotFound'
- */
-router.get('/me/restaurant', authenticate, hasPermission(PERMISSIONS.RESTAURANT_READ), getMyRestaurant);
 
 /**
  * @swagger

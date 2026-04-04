@@ -70,7 +70,7 @@ app.use(
 // Rate limiting - General API limiter
 const generalLimiter = rateLimit({
   windowMs: config.rateLimitWindowMs, // 15 minutes by default
-  max: config.isDevelopment ? 1000 : config.rateLimitMaxRequests, // Higher limit in development
+  max: config.isDevelopment ? 10000 : config.rateLimitMaxRequests, // Much higher limit in development
   message: {
     success: false,
     message: 'Trop de requêtes, veuillez réessayer plus tard.',

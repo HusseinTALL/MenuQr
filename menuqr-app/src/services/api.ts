@@ -145,6 +145,7 @@ class ApiService {
   // Mutex for token refresh to prevent race conditions
   private refreshPromise: Promise<boolean> | null = null;
   private customerRefreshPromise: Promise<boolean> | null = null;
+  private delegationToken: string | null = null;
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl;
@@ -220,6 +221,14 @@ class ApiService {
     // No-op: token is now always read from localStorage
   }
 
+  setDelegationToken(token: string): void {
+    this.delegationToken = token;
+  }
+
+  clearDelegationToken(): void {
+    this.delegationToken = null;
+  }
+
   private async request<T>(endpoint: string, options: RequestOptions = {}, useCustomerToken = false): Promise<ApiResponse<T>> {
     const { method = 'GET', body, headers = {}, auth } = options;
 
@@ -256,6 +265,11 @@ class ApiService {
       if (token) {
         requestHeaders['Authorization'] = `Bearer ${token}`;
       }
+    }
+
+    // Inject delegation token if present
+    if (this.delegationToken) {
+      requestHeaders['X-Delegation-Token'] = this.delegationToken;
     }
 
     try {
@@ -3312,6 +3326,253 @@ class ApiService {
   async getDowngradeHistory() {
     return this.request<DowngradeHistoryInfo>('/subscription/downgrade-history');
   }
+
+  // ============================================
+  // TABLE SESSIONS (Shared Cart / Group Ordering)
+  // ============================================
+
+  tableSession = {
+    /**
+     * Join or create a table session
+     */
+    join: (data: {
+      restaurantId: string;
+      tableNumber: string;
+      participantId?: string;
+      displayName?: string;
+      customerId?: string;
+    }) => {
+      return this.request<{
+        sessionCode: string;
+        sessionId: string;
+        participant: {
+          participantId: string;
+          displayName: string;
+          color: string;
+          isHost: boolean;
+        };
+        isNewSession: boolean;
+        session: unknown;
+      }>('/table-sessions/join', { method: 'POST', body: data, auth: 'none' });
+    },
+
+    /**
+     * Get session by code
+     */
+    get: (sessionCode: string, participantId?: string) => {
+      const query = participantId ? `?participantId=${participantId}` : '';
+      return this.request<unknown>(`/table-sessions/${sessionCode}${query}`, { auth: 'none' });
+    },
+
+    /**
+     * Add item to shared cart
+     */
+    addItem: (
+      sessionCode: string,
+      data: {
+        participantId: string;
+        dishId: string;
+        quantity: number;
+        selectedOptions?: unknown[];
+        notes?: string;
+      }
+    ) => {
+      return this.request<{ item: unknown; cartSubtotal: number }>(
+        `/table-sessions/${sessionCode}/cart`,
+        { method: 'POST', body: data, auth: 'none' }
+      );
+    },
+
+    /**
+     * Update cart item
+     */
+    updateItem: (
+      sessionCode: string,
+      itemId: string,
+      data: {
+        participantId: string;
+        quantity?: number;
+        notes?: string;
+      }
+    ) => {
+      return this.request<{ item: unknown; cartSubtotal: number }>(
+        `/table-sessions/${sessionCode}/cart/${itemId}`,
+        { method: 'PUT', body: data, auth: 'none' }
+      );
+    },
+
+    /**
+     * Remove cart item
+     */
+    removeItem: (sessionCode: string, itemId: string, participantId: string) => {
+      return this.request<{ cartSubtotal: number }>(
+        `/table-sessions/${sessionCode}/cart/${itemId}?participantId=${participantId}`,
+        { method: 'DELETE', auth: 'none' }
+      );
+    },
+
+    /**
+     * Leave session
+     */
+    leave: (sessionCode: string, participantId: string) => {
+      return this.request<void>(`/table-sessions/${sessionCode}/leave`, {
+        method: 'POST',
+        body: { participantId },
+        auth: 'none',
+      });
+    },
+
+    /**
+     * Update session status (host only)
+     */
+    updateStatus: (
+      sessionCode: string,
+      data: {
+        participantId: string;
+        status: 'active' | 'ordering' | 'locked' | 'submitted' | 'closed';
+      }
+    ) => {
+      return this.request<{ status: string }>(`/table-sessions/${sessionCode}/status`, {
+        method: 'PUT',
+        body: data,
+        auth: 'none',
+      });
+    },
+
+    /**
+     * Update order notes
+     */
+    updateNotes: (
+      sessionCode: string,
+      data: {
+        participantId: string;
+        notes: string;
+      }
+    ) => {
+      return this.request<{ orderNotes: string }>(`/table-sessions/${sessionCode}/notes`, {
+        method: 'PUT',
+        body: data,
+        auth: 'none',
+      });
+    },
+
+    /**
+     * Toggle ready status
+     */
+    toggleReady: (sessionCode: string, participantId: string) => {
+      return this.request<{ isReady: boolean; readyCount: number; totalCount: number }>(
+        `/table-sessions/${sessionCode}/ready`,
+        {
+          method: 'POST',
+          body: { participantId },
+          auth: 'none',
+        }
+      );
+    },
+
+    /**
+     * Send quick message
+     */
+    sendQuickMessage: (
+      sessionCode: string,
+      data: {
+        participantId: string;
+        messageType: string;
+        customText?: string;
+      }
+    ) => {
+      return this.request<{ messageId: string }>(`/table-sessions/${sessionCode}/messages`, {
+        method: 'POST',
+        body: data,
+        auth: 'none',
+      });
+    },
+
+    /**
+     * Submit order from table session
+     */
+    submitOrder: (
+      sessionCode: string,
+      data: {
+        participantId: string;
+        paymentMode: 'together' | 'split';
+        tipPercentage?: number;
+        orderNotes?: string;
+      }
+    ) => {
+      return this.request<{
+        order: {
+          _id: string;
+          orderNumber: string;
+          total: number;
+          status: string;
+        };
+        participantShares: Array<{
+          participantId: string;
+          displayName: string;
+          color: string;
+          subtotal: number;
+          tipAmount: number;
+          total: number;
+          items: Array<{
+            dishName: string;
+            quantity: number;
+            totalPrice: number;
+          }>;
+        }>;
+      }>(`/table-sessions/${sessionCode}/submit`, {
+        method: 'POST',
+        body: data,
+        auth: 'none',
+      });
+    },
+  };
+
+  // ============================================================
+  // Delegation API
+  // ============================================================
+
+  delegation = {
+    request: (data: {
+      permission: string;
+      resourceType: string;
+      resourceId: string;
+      resourceLabel?: string;
+      staffReason: string;
+    }) => this.request<{ delegationId: string }>('/admin/delegation/request', {
+      method: 'POST',
+      body: data,
+    }),
+
+    getPending: () => this.request<DelegationRequest[]>('/admin/delegation/pending'),
+
+    approve: (id: string, adminNote?: string) =>
+      this.request(`/admin/delegation/${id}/approve`, {
+        method: 'POST',
+        body: { adminNote },
+      }),
+
+    reject: (id: string, rejectionReason?: string) =>
+      this.request(`/admin/delegation/${id}/reject`, {
+        method: 'POST',
+        body: { rejectionReason },
+      }),
+  };
+}
+
+export interface DelegationRequest {
+  _id: string;
+  requestedBy: string;
+  requestedByName: string;
+  restaurantId: string;
+  permission: string;
+  resourceType: string;
+  resourceId: string;
+  resourceLabel?: string;
+  staffReason: string;
+  status: 'pending' | 'approved' | 'rejected' | 'used' | 'expired';
+  expiresAt: string;
+  createdAt: string;
 }
 
 export class ApiError extends Error {

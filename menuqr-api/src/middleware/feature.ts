@@ -167,6 +167,11 @@ export function loadSubscription() {
 export function requireSubscription() {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // Superadmin bypasses subscription checks
+      if (req.user?.role === 'superadmin') {
+        return next();
+      }
+
       const restaurantId = req.user?.restaurantId;
 
       if (!restaurantId) {
@@ -228,6 +233,11 @@ export function requireSubscription() {
 export function requireFeature(feature: Feature) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // Superadmin bypasses feature checks
+      if (req.user?.role === 'superadmin') {
+        return next();
+      }
+
       const restaurantId = req.user?.restaurantId;
 
       if (!restaurantId) {
@@ -310,6 +320,11 @@ export function requireFeature(feature: Feature) {
 export function requireAnyFeature(features: Feature[]) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // Superadmin bypasses feature checks
+      if (req.user?.role === 'superadmin') {
+        return next();
+      }
+
       const restaurantId = req.user?.restaurantId;
 
       if (!restaurantId) {
@@ -386,6 +401,11 @@ export function requireAnyFeature(features: Feature[]) {
 export function requireAllFeatures(features: Feature[]) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // Superadmin bypasses feature checks
+      if (req.user?.role === 'superadmin') {
+        return next();
+      }
+
       const restaurantId = req.user?.restaurantId;
 
       if (!restaurantId) {
@@ -452,6 +472,11 @@ export function requireAllFeatures(features: Feature[]) {
 export function checkUsageLimit(resource: 'dishes' | 'orders' | 'smsCredits' | 'campaigns' | 'users' | 'tables') {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      // Superadmin bypasses usage limit checks
+      if (req.user?.role === 'superadmin') {
+        return next();
+      }
+
       const restaurantId = req.user?.restaurantId;
 
       if (!restaurantId) {

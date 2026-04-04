@@ -181,6 +181,9 @@ export const PERMISSIONS = {
   HOTEL_ANALYTICS_READ: 'hotel_analytics:read',
   HOTEL_REPORTS_READ: 'hotel_reports:read',
   HOTEL_REPORTS_EXPORT: 'hotel_reports:export',
+
+  // Data Export (cross-module)
+  DATA_EXPORT: 'data:export',
 } as const;
 
 export type Permission = typeof PERMISSIONS[keyof typeof PERMISSIONS];
@@ -201,6 +204,12 @@ export const ROLES = {
   CASHIER: 'cashier',
   STAFF: 'staff',
   DELIVERY_DRIVER: 'delivery_driver',
+
+  // New Specialized Restaurant Roles
+  ACCOUNTANT: 'accountant',
+  WAITER: 'waiter',
+  HOST: 'host',
+  MARKETING: 'marketing',
 
   // Hotel Roles
   HOTEL_OWNER: 'hotel_owner',
@@ -230,6 +239,10 @@ export const ROLE_HIERARCHY: Record<Role, Role[]> = {
   cashier: [],
   staff: [],
   delivery_driver: [], // Independent role, no hierarchy inheritance
+  accountant: [],      // Finance-only role, no hierarchy inheritance
+  waiter: [],          // Service staff role, no hierarchy inheritance
+  host: [],            // Front-of-house role, no hierarchy inheritance
+  marketing: [],       // Marketing role, no hierarchy inheritance
 
   // Hotel hierarchy
   hotel_owner: ['hotel_manager', 'reception', 'room_service', 'hotel_kitchen', 'concierge'],
@@ -595,6 +608,95 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   ],
 
   // ========================================
+  // ACCOUNTANT: Finance read + billing + exports
+  // ========================================
+  accountant: [
+    // Dashboard & Analytics
+    PERMISSIONS.DASHBOARD_READ,
+    PERMISSIONS.ANALYTICS_READ,
+
+    // Orders - Read + stats only
+    PERMISSIONS.ORDERS_READ,
+    PERMISSIONS.ORDERS_STATS,
+
+    // Billing - Full access
+    PERMISSIONS.BILLING_READ,
+    PERMISSIONS.BILLING_MANAGE,
+
+    // Deliveries - Stats only
+    PERMISSIONS.DELIVERIES_STATS,
+
+    // Data export
+    PERMISSIONS.DATA_EXPORT,
+  ],
+
+  // ========================================
+  // WAITER: Table service — orders + KDS
+  // ========================================
+  waiter: [
+    // Dashboard
+    PERMISSIONS.DASHBOARD_READ,
+
+    // Menu - Read only
+    PERMISSIONS.DISHES_READ,
+    PERMISSIONS.CATEGORIES_READ,
+
+    // Orders - Create + status update
+    PERMISSIONS.ORDERS_READ,
+    PERMISSIONS.ORDERS_CREATE,
+    PERMISSIONS.ORDERS_UPDATE_STATUS,
+
+    // Tables - Read + update
+    PERMISSIONS.TABLES_READ,
+    PERMISSIONS.TABLES_UPDATE,
+
+    // KDS
+    PERMISSIONS.KDS_ACCESS,
+  ],
+
+  // ========================================
+  // HOST: Front-of-house — reservations + tables
+  // ========================================
+  host: [
+    // Dashboard
+    PERMISSIONS.DASHBOARD_READ,
+
+    // Tables - Read + update
+    PERMISSIONS.TABLES_READ,
+    PERMISSIONS.TABLES_UPDATE,
+
+    // Reservations - Full operational access
+    PERMISSIONS.RESERVATIONS_READ,
+    PERMISSIONS.RESERVATIONS_CREATE,
+    PERMISSIONS.RESERVATIONS_UPDATE,
+    PERMISSIONS.RESERVATIONS_UPDATE_STATUS,
+  ],
+
+  // ========================================
+  // MARKETING: Campaigns + loyalty + reviews
+  // ========================================
+  marketing: [
+    // Dashboard & Analytics
+    PERMISSIONS.DASHBOARD_READ,
+    PERMISSIONS.ANALYTICS_READ,
+
+    // Campaigns - Full access
+    PERMISSIONS.CAMPAIGNS_READ,
+    PERMISSIONS.CAMPAIGNS_CREATE,
+    PERMISSIONS.CAMPAIGNS_UPDATE,
+    PERMISSIONS.CAMPAIGNS_DELETE,
+    PERMISSIONS.CAMPAIGNS_SEND,
+
+    // Loyalty
+    PERMISSIONS.LOYALTY_READ,
+    PERMISSIONS.LOYALTY_MANAGE,
+
+    // Reviews
+    PERMISSIONS.REVIEWS_READ,
+    PERMISSIONS.REVIEWS_MODERATE,
+  ],
+
+  // ========================================
   // HOTEL_OWNER: Full hotel access + billing
   // ========================================
   hotel_owner: [
@@ -903,6 +1005,10 @@ export function getRoleDisplayName(role: Role): string {
     cashier: 'Caissier',
     staff: 'Employé',
     delivery_driver: 'Livreur',
+    accountant: 'Comptable',
+    waiter: 'Serveur',
+    host: 'Hôte de salle',
+    marketing: 'Responsable marketing',
 
     // Hotel
     hotel_owner: 'Propriétaire Hôtel',
@@ -925,6 +1031,10 @@ export function getAssignableRoles(): Role[] {
     ROLES.KITCHEN,
     ROLES.CASHIER,
     ROLES.STAFF,
+    ROLES.ACCOUNTANT,
+    ROLES.WAITER,
+    ROLES.HOST,
+    ROLES.MARKETING,
   ];
 }
 
@@ -1393,6 +1503,9 @@ export function getPermissionDisplayName(permission: Permission): string {
     [PERMISSIONS.HOTEL_ANALYTICS_READ]: 'Voir les analyses hôtel',
     [PERMISSIONS.HOTEL_REPORTS_READ]: 'Voir les rapports hôtel',
     [PERMISSIONS.HOTEL_REPORTS_EXPORT]: 'Exporter les rapports hôtel',
+
+    // Cross-module
+    [PERMISSIONS.DATA_EXPORT]: 'Exporter les données',
   };
   return displayNames[permission] || permission;
 }

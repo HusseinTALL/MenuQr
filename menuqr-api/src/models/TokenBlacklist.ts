@@ -29,7 +29,7 @@ const tokenBlacklistSchema = new Schema<ITokenBlacklist>(
     expiresAt: {
       type: Date,
       required: true,
-      index: true,
+      // TTL index defined below with expireAfterSeconds
     },
   },
   {

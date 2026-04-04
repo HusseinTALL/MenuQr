@@ -446,6 +446,7 @@ onMounted(() => {
             Annuler
           </a-button>
           <a-button
+            v-permission="'reviews:moderate'"
             type="primary"
             danger
             size="large"
@@ -489,6 +490,7 @@ onMounted(() => {
             Annuler
           </a-button>
           <a-button
+            v-permission="'reviews:moderate'"
             type="primary"
             size="large"
             :loading="modalLoading"

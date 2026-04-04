@@ -58,7 +58,29 @@ export const createRestaurant = asyncHandler(async (req: Request, res: Response)
 export const getMyRestaurant = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const user = req.user!;
 
-  const restaurant = await Restaurant.findOne({ ownerId: user._id });
+  // Handle superadmin: check for impersonation context or restaurantId
+  if (user.role === 'superadmin') {
+    // If impersonating, use the impersonated restaurant
+    if (req.impersonatedRestaurantId) {
+      const restaurant = await Restaurant.findById(req.impersonatedRestaurantId);
+      if (!restaurant) {
+        throw new ApiError(404, 'Impersonated restaurant not found');
+      }
+      res.json({ success: true, data: restaurant });
+      return;
+    }
+    // Superadmin without impersonation - return helpful error
+    throw new ApiError(400, 'Superadmins must use impersonation to access restaurant data. Use the impersonate feature in the SuperAdmin dashboard.');
+  }
+
+  // For regular users, try restaurantId first (for staff), then ownerId
+  let restaurant = null;
+  if (user.restaurantId) {
+    restaurant = await Restaurant.findById(user.restaurantId);
+  } else {
+    restaurant = await Restaurant.findOne({ ownerId: user._id });
+  }
+
   if (!restaurant) {
     throw new ApiError(404, 'Restaurant not found');
   }

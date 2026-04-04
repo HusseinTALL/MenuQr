@@ -232,7 +232,7 @@ const driverPayoutSchema = new Schema<IDriverPayout>(
 driverPayoutSchema.index({ driverId: 1, status: 1 });
 driverPayoutSchema.index({ driverId: 1, periodStart: -1 });
 driverPayoutSchema.index({ status: 1, createdAt: -1 });
-driverPayoutSchema.index({ payoutNumber: 1 });
+// payoutNumber index created by unique: true on field
 driverPayoutSchema.index({ type: 1, status: 1 });
 
 // ============================================

@@ -599,6 +599,7 @@ onMounted(() => {
         <div class="modal-actions">
           <a-button size="large" @click="showAdjustModal = false">Annuler</a-button>
           <a-button
+            v-permission="'loyalty:manage'"
             type="primary"
             size="large"
             :loading="actionLoading"
@@ -646,6 +647,7 @@ onMounted(() => {
         <div class="modal-actions">
           <a-button size="large" @click="showBonusModal = false">Annuler</a-button>
           <a-button
+            v-permission="'loyalty:manage'"
             type="primary"
             size="large"
             :loading="actionLoading"
