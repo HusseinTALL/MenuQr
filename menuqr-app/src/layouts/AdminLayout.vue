@@ -203,7 +203,12 @@ const breadcrumbItems = computed(() => {
 
 // Handle menu click
 const handleMenuClick = (key: string) => {
-  router.push(key);
+  router.push(key).catch((err) => {
+    // Silently ignore NavigationDuplicated (clicking the already-active route)
+    if (err?.name !== 'NavigationDuplicated') {
+      console.error('[Sidebar] Navigation error:', err);
+    }
+  });
 };
 
 // Handle logout
@@ -363,31 +368,30 @@ onUnmounted(() => {
                   <div v-if="!collapsed" class="nav-group-label">{{ group.label }}</div>
                 </transition>
 
-                <a-tooltip
+                <div
                   v-for="item in group.items"
                   :key="item.key"
-                  :title="collapsed ? item.label : ''"
-                  placement="right"
+                  :class="['nav-item', { active: selectedKey === item.key }]"
+                  :title="collapsed ? item.label : undefined"
+                  role="button"
+                  tabindex="0"
+                  @click="handleMenuClick(item.key)"
+                  @keydown.enter.prevent="handleMenuClick(item.key)"
                 >
-                  <div
-                    :class="['nav-item', { active: selectedKey === item.key }]"
-                    @click="handleMenuClick(item.key)"
-                  >
-                    <component :is="item.icon" class="nav-icon" />
-                    <transition name="fade">
-                      <span v-if="!collapsed" class="nav-label">{{ item.label }}</span>
-                    </transition>
-                    <a-badge
-                      v-if="item.badge > 0"
-                      :count="item.badge"
-                      :class="['nav-badge', { collapsed }]"
-                      :number-style="{
-                        backgroundColor: '#ef4444',
-                        boxShadow: '0 0 0 2px #1a1f2e',
-                      }"
-                    />
-                  </div>
-                </a-tooltip>
+                  <component :is="item.icon" class="nav-icon" />
+                  <transition name="fade">
+                    <span v-if="!collapsed" class="nav-label">{{ item.label }}</span>
+                  </transition>
+                  <a-badge
+                    v-if="item.badge > 0"
+                    :count="item.badge"
+                    :class="['nav-badge', { collapsed }]"
+                    :number-style="{
+                      backgroundColor: '#ef4444',
+                      boxShadow: '0 0 0 2px #1a1f2e',
+                    }"
+                  />
+                </div>
               </div>
             </nav>
 

@@ -721,19 +721,34 @@ export interface DelegationUsedData {
  * Hook for delegation events — use in staff views that may trigger delegation
  */
 export function useDelegationEvents() {
+  // Track registered callbacks so we only remove our own listeners on unmount
+  const registeredApproved: Array<(data: DelegationApprovedData) => void> = [];
+  const registeredRejected: Array<(data: DelegationRejectedData) => void> = [];
+
   const onApproved = (callback: (data: DelegationApprovedData) => void) => {
+    registeredApproved.push(callback);
     socket?.on('delegation:approved', callback);
-    return () => socket?.off('delegation:approved', callback);
+    return () => {
+      socket?.off('delegation:approved', callback);
+      const idx = registeredApproved.indexOf(callback);
+      if (idx !== -1) registeredApproved.splice(idx, 1);
+    };
   };
 
   const onRejected = (callback: (data: DelegationRejectedData) => void) => {
+    registeredRejected.push(callback);
     socket?.on('delegation:rejected', callback);
-    return () => socket?.off('delegation:rejected', callback);
+    return () => {
+      socket?.off('delegation:rejected', callback);
+      const idx = registeredRejected.indexOf(callback);
+      if (idx !== -1) registeredRejected.splice(idx, 1);
+    };
   };
 
+  // Only remove callbacks registered by this composable instance
   onUnmounted(() => {
-    socket?.off('delegation:approved');
-    socket?.off('delegation:rejected');
+    registeredApproved.forEach(cb => socket?.off('delegation:approved', cb));
+    registeredRejected.forEach(cb => socket?.off('delegation:rejected', cb));
   });
 
   return { onApproved, onRejected };
@@ -743,19 +758,34 @@ export function useDelegationEvents() {
  * Hook for admin delegation panel — listens for incoming requests & usage confirmations
  */
 export function useAdminDelegationEvents() {
+  // Track registered callbacks so we only remove our own listeners on unmount
+  const registeredRequest: Array<(data: DelegationRequestData) => void> = [];
+  const registeredUsed: Array<(data: DelegationUsedData) => void> = [];
+
   const onRequest = (callback: (data: DelegationRequestData) => void) => {
+    registeredRequest.push(callback);
     socket?.on('delegation:request', callback);
-    return () => socket?.off('delegation:request', callback);
+    return () => {
+      socket?.off('delegation:request', callback);
+      const idx = registeredRequest.indexOf(callback);
+      if (idx !== -1) registeredRequest.splice(idx, 1);
+    };
   };
 
   const onUsed = (callback: (data: DelegationUsedData) => void) => {
+    registeredUsed.push(callback);
     socket?.on('delegation:used', callback);
-    return () => socket?.off('delegation:used', callback);
+    return () => {
+      socket?.off('delegation:used', callback);
+      const idx = registeredUsed.indexOf(callback);
+      if (idx !== -1) registeredUsed.splice(idx, 1);
+    };
   };
 
+  // Only remove callbacks registered by this composable instance
   onUnmounted(() => {
-    socket?.off('delegation:request');
-    socket?.off('delegation:used');
+    registeredRequest.forEach(cb => socket?.off('delegation:request', cb));
+    registeredUsed.forEach(cb => socket?.off('delegation:used', cb));
   });
 
   return { onRequest, onUsed };
