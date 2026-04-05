@@ -57,11 +57,9 @@ export function useDelegation() {
    * or rejects with an error when rejected or timed out.
    */
   const requestAuthorization = (params: RequestAuthorizationParams): Promise<string> => {
-    return new Promise(async (resolve, reject) => {
-      try {
-        delegationStatus.value = 'pending';
-
-        const res = await api.delegation.request(params);
+    delegationStatus.value = 'pending';
+    return api.delegation.request(params)
+      .then((res) => {
         if (!res.success || !res.data) {
           throw new Error('Impossible de créer la demande');
         }
@@ -71,46 +69,48 @@ export function useDelegation() {
 
         message.loading({ content: 'En attente d\'autorisation du responsable…', key: 'delegation', duration: 0 });
 
-        // Timeout after 11 minutes (request expires in 10)
-        const timeout = setTimeout(() => {
-          delegationStatus.value = 'idle';
-          pendingDelegationId.value = null;
-          message.destroy('delegation');
-          cleanup();
-          reject(new Error('La demande d\'autorisation a expiré'));
-        }, 11 * 60 * 1000);
+        return new Promise<string>((resolve, reject) => {
+          // Timeout after 11 minutes (request expires in 10)
+          const timeout = setTimeout(() => {
+            delegationStatus.value = 'idle';
+            pendingDelegationId.value = null;
+            message.destroy('delegation');
+            cleanup();
+            reject(new Error('La demande d\'autorisation a expiré'));
+          }, 11 * 60 * 1000);
 
-        const cleanup = () => {
-          clearTimeout(timeout);
-          removeApproved();
-          removeRejected();
-        };
+          const cleanup = () => {
+            clearTimeout(timeout);
+            removeApproved();
+            removeRejected();
+          };
 
-        const removeApproved = onApproved((data: DelegationApprovedData) => {
-          if (data.delegationId !== delegationId) return;
-          cleanup();
-          delegationStatus.value = 'approved';
-          message.destroy('delegation');
-          if (data.adminNote) {
-            message.info(`Note du responsable : ${data.adminNote}`);
-          }
-          resolve(data.token);
+          const removeApproved = onApproved((data: DelegationApprovedData) => {
+            if (data.delegationId !== delegationId) { return; }
+            cleanup();
+            delegationStatus.value = 'approved';
+            message.destroy('delegation');
+            if (data.adminNote) {
+              message.info(`Note du responsable : ${data.adminNote}`);
+            }
+            resolve(data.token);
+          });
+
+          const removeRejected = onRejected((data: DelegationRejectedData) => {
+            if (data.delegationId !== delegationId) { return; }
+            cleanup();
+            delegationStatus.value = 'rejected';
+            pendingDelegationId.value = null;
+            message.destroy('delegation');
+            reject(new Error(data.rejectionReason || 'Demande refusée par le responsable'));
+          });
         });
-
-        const removeRejected = onRejected((data: DelegationRejectedData) => {
-          if (data.delegationId !== delegationId) return;
-          cleanup();
-          delegationStatus.value = 'rejected';
-          pendingDelegationId.value = null;
-          message.destroy('delegation');
-          reject(new Error(data.rejectionReason || 'Demande refusée par le responsable'));
-        });
-      } catch (err: unknown) {
+      })
+      .catch((err: unknown) => {
         delegationStatus.value = 'idle';
         const errMsg = err instanceof Error ? err.message : 'Erreur lors de la demande';
-        reject(new Error(errMsg));
-      }
-    });
+        throw new Error(errMsg);
+      });
   };
 
   /**

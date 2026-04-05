@@ -14,13 +14,13 @@ import { getRolePermissions } from '@/config/permissions';
  */
 function applyPermission(el: HTMLElement, binding: DirectiveBinding<string>) {
   const required = binding.value;
-  if (!required) return;
+  if (!required) { return; }
 
   const authStore = useAdminAuthStore();
   const role = authStore.user?.role ?? '';
 
   // owner and admin always have full access
-  if (role === 'owner' || role === 'admin') return;
+  if (role === 'owner' || role === 'admin') { return; }
 
   const perms = getRolePermissions(role);
   if (!perms.includes(required as never)) {

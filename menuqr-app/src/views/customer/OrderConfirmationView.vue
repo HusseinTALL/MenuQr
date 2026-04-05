@@ -70,7 +70,7 @@ const itemsByParticipant = computed(() => {
 
 // Calculate my share
 const myShare = computed(() => {
-  if (!orderDetails.value) return 0;
+  if (!orderDetails.value) { return 0; }
 
   if (orderDetails.value.paymentMode === 'together') {
     // Split total equally
@@ -721,4 +721,3 @@ onMounted(() => {
   color: #6366f1;
 }
 </style>
-</template>

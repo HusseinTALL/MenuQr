@@ -731,7 +731,7 @@ export function useDelegationEvents() {
     return () => {
       socket?.off('delegation:approved', callback);
       const idx = registeredApproved.indexOf(callback);
-      if (idx !== -1) registeredApproved.splice(idx, 1);
+      if (idx !== -1) { registeredApproved.splice(idx, 1); }
     };
   };
 
@@ -741,7 +741,7 @@ export function useDelegationEvents() {
     return () => {
       socket?.off('delegation:rejected', callback);
       const idx = registeredRejected.indexOf(callback);
-      if (idx !== -1) registeredRejected.splice(idx, 1);
+      if (idx !== -1) { registeredRejected.splice(idx, 1); }
     };
   };
 
@@ -768,7 +768,7 @@ export function useAdminDelegationEvents() {
     return () => {
       socket?.off('delegation:request', callback);
       const idx = registeredRequest.indexOf(callback);
-      if (idx !== -1) registeredRequest.splice(idx, 1);
+      if (idx !== -1) { registeredRequest.splice(idx, 1); }
     };
   };
 
@@ -778,7 +778,7 @@ export function useAdminDelegationEvents() {
     return () => {
       socket?.off('delegation:used', callback);
       const idx = registeredUsed.indexOf(callback);
-      if (idx !== -1) registeredUsed.splice(idx, 1);
+      if (idx !== -1) { registeredUsed.splice(idx, 1); }
     };
   };
 

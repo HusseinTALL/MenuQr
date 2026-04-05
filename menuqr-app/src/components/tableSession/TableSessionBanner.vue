@@ -4,7 +4,7 @@ import { useTableSessionStore } from '@/stores/tableSessionStore';
 
 const sessionStore = useTableSessionStore();
 
-const props = defineProps<{
+defineProps<{
   compact?: boolean;
 }>();
 

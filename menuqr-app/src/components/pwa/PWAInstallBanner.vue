@@ -58,7 +58,7 @@ const handleBeforeInstallPrompt = (e: Event) => {
 
 // Install the PWA
 const installPWA = async () => {
-  if (!deferredPrompt.value) return;
+  if (!deferredPrompt.value) { return; }
 
   isInstalling.value = true;
 

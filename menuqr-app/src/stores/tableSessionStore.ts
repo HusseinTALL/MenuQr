@@ -4,7 +4,6 @@
 
 import { defineStore } from 'pinia';
 import type {
-  TableSession,
   TableSessionStatus,
   Participant,
   SharedCartItem,
@@ -73,15 +72,6 @@ interface TableSessionState {
   activityIndicators: ActivityIndicator[];
   lastReconnectAttempt: number | null;
   reconnectAttempts: number;
-}
-
-interface QuickMessageData {
-  messageId: string;
-  participantId: string;
-  messageType: QuickMessageType;
-  customText?: string;
-  sentBy: { participantId: string; displayName: string; color: string };
-  sentAt: string;
 }
 
 // ============================================
@@ -237,7 +227,7 @@ export const useTableSessionStore = defineStore('tableSession', {
      */
     activityText(): string | null {
       const indicators = this.activeIndicators;
-      if (indicators.length === 0) return null;
+      if (indicators.length === 0) { return null; }
 
       const names = indicators.map((i) => {
         const p = this.participants.find((p) => p.participantId === i.participantId);

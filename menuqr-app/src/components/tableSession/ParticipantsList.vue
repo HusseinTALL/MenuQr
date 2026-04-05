@@ -12,8 +12,8 @@ const emit = defineEmits<{
 const sortedParticipants = computed(() => {
   // Sort: host first, then connected, then by join time
   return [...sessionStore.participants].sort((a, b) => {
-    if (a.isHost !== b.isHost) return a.isHost ? -1 : 1;
-    if (a.isConnected !== b.isConnected) return a.isConnected ? -1 : 1;
+    if (a.isHost !== b.isHost) { return a.isHost ? -1 : 1; }
+    if (a.isConnected !== b.isConnected) { return a.isConnected ? -1 : 1; }
     return new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime();
   });
 });

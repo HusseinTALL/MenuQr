@@ -59,8 +59,6 @@ const { setTableNumber, isEmpty } = useCart();
 
 // Table session (shared cart)
 const {
-  isTableContext,
-  shouldUseSharedMode,
   sessionStore,
   initializeSession,
   participantCount,

@@ -141,7 +141,7 @@ const getKeyPermissions = (role: string): string[] => {
     'orders:create', 'orders:delete', 'reservations:create', 'staff:read', 'analytics:read',
     'tables:update', 'reviews:moderate', 'restaurant:settings', 'deliveries:read'];
   const highlights = priority.filter(p => perms.includes(p as never));
-  if (highlights.length >= 2) return highlights.slice(0, 3);
+  if (highlights.length >= 2) { return highlights.slice(0, 3); }
   // Fallback: first 3 permissions that have a label
   return perms.filter(p => PERMISSION_LABELS[p]).slice(0, 3);
 };
@@ -149,13 +149,13 @@ const getKeyPermissions = (role: string): string[] => {
 // Role info for the currently selected role in the modal
 const selectedRoleInfo = computed(() => {
   const role = formData.value.role;
-  if (!role) return null;
+  if (!role) { return null; }
   return ROLE_DESCRIPTIONS[role] ?? null;
 });
 
 const selectedRolePermissionCount = computed(() => {
   const role = formData.value.role;
-  if (!role) return 0;
+  if (!role) { return 0; }
   return (ROLE_PERMISSIONS[role] ?? []).length;
 });
 

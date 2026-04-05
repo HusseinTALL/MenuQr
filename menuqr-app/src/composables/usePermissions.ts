@@ -23,7 +23,7 @@ export function usePermissions() {
   const role = computed(() => authStore.user?.role ?? null);
 
   const userPermissions = computed<Permission[]>(() => {
-    if (!role.value) return [];
+    if (!role.value) { return []; }
     return ROLE_PERMISSIONS[role.value] ?? [];
   });
 
@@ -32,8 +32,8 @@ export function usePermissions() {
    * owner and admin always return true (full access).
    */
   function can(permission: Permission | string): boolean {
-    if (!role.value) return false;
-    if (role.value === 'owner' || role.value === 'admin') return true;
+    if (!role.value) { return false; }
+    if (role.value === 'owner' || role.value === 'admin') { return true; }
     return userPermissions.value.includes(permission as Permission);
   }
 
