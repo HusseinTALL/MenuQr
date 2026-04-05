@@ -28,8 +28,8 @@ const statusText = computed(() => {
 
 // Status class
 const statusClass = computed(() => {
-  if (isConnected.value) return 'connected';
-  if (reconnectAttempts.value > 0) return 'reconnecting';
+  if (isConnected.value) { return 'connected'; }
+  if (reconnectAttempts.value > 0) { return 'reconnecting'; }
   return 'disconnected';
 });
 

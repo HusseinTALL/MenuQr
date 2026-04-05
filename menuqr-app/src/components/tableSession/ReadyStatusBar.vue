@@ -27,7 +27,7 @@ const myParticipant = computed(() => {
 const isReady = computed(() => myParticipant.value?.isReady ?? false);
 
 const progressPercent = computed(() => {
-  if (totalCount.value === 0) return 0;
+  if (totalCount.value === 0) { return 0; }
   return (readyCount.value / totalCount.value) * 100;
 });
 </script>

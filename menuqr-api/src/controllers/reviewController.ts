@@ -6,6 +6,7 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Review, Restaurant, Dish } from '../models/index.js';
+import type { IUser } from '../models/User.js';
 import { asyncHandler, ApiError } from '../middleware/errorHandler.js';
 import {
   canCustomerReview,
@@ -50,7 +51,7 @@ async function getRestaurantForUser(req: Request): Promise<typeof Restaurant.pro
 /**
  * Check if user can manage a restaurant (for moderation actions)
  */
-function canManageRestaurant(user: Express.User, restaurant: typeof Restaurant.prototype): boolean {
+function canManageRestaurant(user: IUser, restaurant: typeof Restaurant.prototype): boolean {
   if (user.role === 'superadmin') {
     return true;
   }

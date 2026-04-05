@@ -45,7 +45,7 @@ const handleIncrement = () => {
 
 // Handle decrement with animation
 const handleDecrement = () => {
-  if (props.item.quantity <= 1) return;
+  if (props.item.quantity <= 1) { return; }
   animationType.value = 'decrement';
   isAnimating.value = true;
   emit('decrement');
@@ -68,7 +68,7 @@ const isMyItem = computed(() => {
 });
 
 const canModify = computed(() => {
-  if (props.readonly) return false;
+  if (props.readonly) { return false; }
   // Can modify if it's my item or I'm the host
   return isMyItem.value || sessionStore.isHost;
 });

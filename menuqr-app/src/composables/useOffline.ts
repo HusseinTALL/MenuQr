@@ -137,7 +137,7 @@ export function useOffline() {
 
   // Process pending sync items when back online
   const processSyncQueue = async () => {
-    if (syncQueue.value.length === 0) return;
+    if (syncQueue.value.length === 0) { return; }
 
     const queue = [...syncQueue.value];
 

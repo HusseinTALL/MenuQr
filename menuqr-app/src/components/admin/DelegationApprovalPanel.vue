@@ -21,7 +21,7 @@ const { onRequest, onUsed } = useAdminDelegationEvents();
 
 // Fetch pending delegation requests
 const fetchPending = async () => {
-  if (!canApproveDelegations.value) return;
+  if (!canApproveDelegations.value) { return; }
   try {
     const res = await api.delegation.getPending();
     if (res.success && res.data) {
@@ -110,7 +110,7 @@ const permissionLabel = (permission: string): string => {
 
 const timeRemaining = (expiresAt: string): string => {
   const ms = new Date(expiresAt).getTime() - Date.now();
-  if (ms <= 0) return 'Expirée';
+  if (ms <= 0) { return 'Expirée'; }
   const mins = Math.floor(ms / 60000);
   const secs = Math.floor((ms % 60000) / 1000);
   return `${mins}m ${secs}s`;
@@ -140,7 +140,7 @@ onUnmounted(() => {
         :type="pendingRequests.length > 0 ? 'primary' : 'default'"
         shape="circle"
         @click="openDrawer"
-        :title="'Demandes d\'autorisation'"
+        title="Demandes d'autorisation"
       >
         <template #icon><KeyOutlined /></template>
       </a-button>

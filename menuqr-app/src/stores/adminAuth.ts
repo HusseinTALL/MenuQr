@@ -43,14 +43,14 @@ export const useAdminAuthStore = defineStore('adminAuth', () => {
 
   const userPermissions = computed<Permission[]>(() => {
     const role = user.value?.role;
-    if (!role) return [];
+    if (!role) { return []; }
     return ROLE_PERMISSIONS[role] ?? [];
   });
 
   function hasPermission(permission: Permission | string): boolean {
     const role = user.value?.role;
-    if (!role) return false;
-    if (role === 'owner' || role === 'admin') return true;
+    if (!role) { return false; }
+    if (role === 'owner' || role === 'admin') { return true; }
     return userPermissions.value.includes(permission as Permission);
   }
 

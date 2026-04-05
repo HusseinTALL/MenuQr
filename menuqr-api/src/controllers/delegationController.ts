@@ -175,7 +175,7 @@ export const getPendingDelegations = asyncHandler(async (req: Request, res: Resp
 // Notifies the approving admin and logs the usage
 // ============================================================
 export async function auditDelegationUsed(req: Request, actionLabel: string, resourceLabel: string): Promise<void> {
-  if (!req.delegation) return;
+  if (!req.delegation) { return; }
 
   const delegation = req.delegation;
 

@@ -3,7 +3,7 @@
  * Session Toast Notifications
  * Shows animated toast notifications for real-time session events
  */
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { ref, watch } from 'vue';
 import { useTableSessionStore } from '@/stores/tableSessionStore';
 
 const sessionStore = useTableSessionStore();
